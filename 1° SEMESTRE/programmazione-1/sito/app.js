@@ -2,35 +2,58 @@
   "use strict";
 
   const BOOK = window.BOOK_DATA;
-  if (!BOOK || !Array.isArray(BOOK.sections)) {
+  if (!BOOK || !Array.isArray(BOOK.sections) || !Array.isArray(BOOK.chapters)) {
     document.getElementById("main-content").innerHTML =
       '<div style="padding:24px;color:#f3a1a8;">Errore: impossibile caricare <code>data/book-data.js</code>.</div>';
     return;
   }
 
-  const secById = Object.create(null);
-  const partById = Object.create(null);
-  const secOrder = [];
-  const partSecMeta = Object.create(null);
+  // Backward-compatible map for legacy #sec-X-Y routes
+  const LEGACY_ROUTE_MAP = {
+    "sec-1-1": "cap-03-1", "sec-1-2": "cap-03-2", "sec-1-3": "cap-03-3", "sec-1-4": "cap-03-4",
+    "sec-2-1": "cap-02-2", "sec-2-2": "cap-05-6", "sec-2-3": "cap-05-1", "sec-2-4": "cap-05-2",
+    "sec-2-5": "cap-04-2", "sec-2-6": "cap-04-1",
+    "sec-3-1": "cap-05-3", "sec-3-2": "cap-05-4", "sec-3-3": "cap-04-5", "sec-3-4": "cap-04-3",
+    "sec-3-5": "cap-04-4", "sec-3-6": "cap-05-5",
+    "sec-4-1": "cap-06-1", "sec-4-2": "cap-06-3", "sec-4-3": "cap-06-2", "sec-4-4": "cap-06-4",
+    "sec-5-1": "cap-08-1", "sec-5-2": "cap-08-3", "sec-5-3": "cap-07-1", "sec-5-4": "cap-10-1",
+    "sec-5-5": "cap-07-4", "sec-5-6": "cap-09-2", "sec-5-7": "cap-07-2",
+    "sec-6-1": "cap-10-2", "sec-6-2": "cap-10-3", "sec-6-3": "cap-10-4", "sec-6-4": "cap-10-5",
+    "sec-6-5": "cap-11-1", "sec-6-6": "cap-12-1",
+  };
 
-  BOOK.parts.forEach((p) => {
-    partById[p.id] = p;
+  const secById = Object.create(null);
+  const chapById = Object.create(null);
+  const secOrder = [];
+  const secMeta = Object.create(null);
+
+  BOOK.chapters.forEach((c) => {
+    chapById[c.id] = c;
   });
+
   BOOK.sections.forEach((s, idx) => {
     secById[s.id] = s;
-    partSecMeta[s.id] = {
+    secMeta[s.id] = {
       idx,
       normTitle: normalizeStr(`${s.num} ${s.title}`),
     };
     secOrder.push(s.id);
   });
 
-  // Pre-normalize toc & parts if needed
   const appendices = BOOK.sections.filter((s) => s.kind === "appendix");
   const introSec = secById["intro"] || null;
 
+  const CHAPTER_GROUPS = [
+    { id: "all", label: "Tutti (15 Cap. + Appendici)" },
+    { id: "grp-1-5", label: "Cap. 1–5 · Fondamenti & Flusso", range: [1, 5] },
+    { id: "grp-6-9", label: "Cap. 6–9 · Funzioni, Array, Puntatori & Heap", range: [6, 9] },
+    { id: "grp-10-12", label: "Cap. 10–12 · Stringhe, Struct & File", range: [10, 12] },
+    { id: "grp-13-15", label: "Cap. 13–15 · Moduli, Strutture Dati & Sorting", range: [13, 15] },
+    { id: "appendices", label: "Appendici" },
+  ];
+
   // State
-  let activePartFilter = "all";
+  let activeChapFilter = "all";
   let modalScope = "all";
   let modalResults = [];
   let modalSelectedIdx = -1;
@@ -41,11 +64,13 @@
   // DOM refs
   const bodyEl = document.body;
   const menuBtn = document.getElementById("menu-btn");
+  const quizNavBtn = document.getElementById("quiz-nav-btn");
   const drawerBackdrop = document.getElementById("drawer-backdrop");
   const drawerFilter = document.getElementById("drawer-filter");
   const drawerNav = document.getElementById("drawer-nav");
   const homeView = document.getElementById("home-view");
   const readerView = document.getElementById("reader-view");
+  const quizView = document.getElementById("quiz-view");
   const backToTopBtn = document.getElementById("back-to-top");
 
   const openSearchBtn = document.getElementById("open-search-btn");
@@ -85,13 +110,52 @@
     return Array.from(new Set(raw));
   }
 
-  // Highlight tokens safely on raw plain string (for search snippets)
+  // Build normalized quiz search index lazily or at startup
+  let quizIndexCache = null;
+  function getQuizSearchIndex() {
+    if (quizIndexCache) return quizIndexCache;
+    const list = [];
+    const theory = Array.isArray(window.QUIZ_THEORY) ? window.QUIZ_THEORY : [];
+    for (let i = 0; i < theory.length; i++) {
+      const q = theory[i];
+      const ch = chapById[q.chapterId];
+      const chLabel = ch ? `${ch.num} — ${ch.title}` : (q.chapterId || "Quiz");
+      const rawText = [q.question, q.topic, q.code || "", q.explanation || ""].join(" ");
+      list.push({
+        id: q.id,
+        chapterId: q.chapterId,
+        chLabel,
+        topic: q.topic || "Domanda teorica",
+        text: `${q.question}${q.code ? " [" + q.code.replace(/\s+/g, " ").trim() + "]" : ""}`,
+        norm: normalizeStr(rawText + " " + chLabel),
+        isParam: false,
+      });
+    }
+    const params = Array.isArray(window.QUIZ_PARAMETRIC) ? window.QUIZ_PARAMETRIC : [];
+    for (let i = 0; i < params.length; i++) {
+      const g = params[i];
+      const ch = chapById[g.chapterId];
+      const chLabel = ch ? `${ch.num} — ${ch.title}` : (g.chapterId || "Quiz");
+      const rawText = [g.title, g.topic, g.keywords || "", chLabel, "codice parametrico esercizio"].join(" ");
+      list.push({
+        id: g.id,
+        chapterId: g.chapterId,
+        chLabel,
+        topic: `${g.topic || g.title} · Generatore Codice Parametrico`,
+        text: `${g.title} — Esercizio di codice C11 generato con valori casuali`,
+        norm: normalizeStr(rawText),
+        isParam: true,
+      });
+    }
+    quizIndexCache = list;
+    return quizIndexCache;
+  }
+
   function highlightSnippet(plainText, rawQuery) {
     const tokens = tokenizeQuery(rawQuery);
     const maxLen = 195;
     const normPlain = normalizeStr(plainText);
 
-    // Find best window start around first matched token
     let firstIdx = -1;
     for (const tok of tokens) {
       const i = normPlain.indexOf(tok);
@@ -107,11 +171,9 @@
       snippet = (start > 0 ? "…" : "") + plainText.slice(start, end).trim() + (end < plainText.length ? "…" : "");
     }
 
-    let escaped = escapeHtml(snippet);
+    const escaped = escapeHtml(snippet);
     if (!tokens.length) return escaped;
 
-    // Accent-aware highlight fallback: match escaped tokens case-insensitively
-    // Map common vowels to accent classes for visual <mark>
     const accentMap = {
       a: "[aàá]",
       e: "[eèé]",
@@ -138,10 +200,14 @@
     glossary: "Glossario",
     syntax: "Sintassi / Rif.",
     heading: "Sottotitolo",
+    trap: "Trabocchetto",
+    remember: "Da ricordare",
+    theory: "Teoria d'esame",
     table: "Tabella",
     code: "Codice C",
     list: "Punto chiave",
     text: "Testo",
+    quiz: "Quiz",
   };
 
   function runSearch(rawQuery, scope) {
@@ -151,90 +217,126 @@
 
     const results = [];
 
-    // 1. Search section titles directly
+    // 1. Search section & chapter titles directly
     if (scope === "all" || scope === "heading") {
       for (const s of BOOK.sections) {
-        const titleNorm = partSecMeta[s.id].normTitle;
+        const ch = chapById[s.chapterId];
+        const titleNorm = normalizeStr(`${s.num} ${s.title} ${ch ? ch.title : ""}`);
         if (tokens.every((tok) => titleNorm.includes(tok))) {
-          let score = 320;
-          if (titleNorm.includes(normQ)) score += 120;
-          if (s.num.toLowerCase() === normQ) score += 250;
+          let score = 340;
+          if (secMeta[s.id].normTitle.includes(normQ)) score += 130;
+          if (s.num.toLowerCase() === normQ) score += 260;
           results.push({
             secId: s.id,
             bid: "",
             kind: "section",
             secLabel: s.kind === "section" ? `${s.num} ${s.title}` : s.title,
-            ctx: s.kind === "appendix" ? "Appendici" : (partById[s.partId] ? `${partById[s.partId].label} — ${partById[s.partId].title}` : "Introduzione"),
-            text: `${s.num ? s.num + " — " : ""}${s.title} (Pag. ${s.startPage}–${s.endPage})`,
+            ctx: s.kind === "appendix" ? "Appendici" : (ch ? `${ch.num} — ${ch.title}` : "Introduzione"),
+            text: `${s.num ? s.num + " — " : ""}${s.title}${s.sourceRef ? " (" + s.sourceRef + ")" : ""}`,
             score,
           });
         }
       }
     }
 
-    // 2. Search indexed blocks
-    const blocks = BOOK.searchBlocks || [];
-    for (let i = 0; i < blocks.length; i++) {
-      const blk = blocks[i];
-      if (scope === "ref") {
-        const isRef = blk.k === "glossary" || blk.k === "syntax" || blk.s === "app-a" || blk.s === "app-b" || blk.s === "app-c";
-        if (!isRef) continue;
-      } else if (scope === "heading") {
-        if (blk.k !== "heading") continue;
-      } else if (scope === "code") {
-        if (blk.k !== "code") continue;
-      }
-
-      const sec = secById[blk.s];
-      if (!sec) continue;
-
-      const haystack = blk.n;
-      let allMatch = true;
-      for (let t = 0; t < tokens.length; t++) {
-        if (!haystack.includes(tokens[t])) {
-          allMatch = false;
-          break;
+    // 2. Search indexed manual blocks
+    if (scope !== "quiz") {
+      const blocks = BOOK.searchBlocks || [];
+      for (let i = 0; i < blocks.length; i++) {
+        const blk = blocks[i];
+        if (scope === "ref") {
+          const isRef = blk.k === "glossary" || blk.k === "syntax" || blk.s === "app-a" || blk.s === "app-b" || blk.s === "app-c";
+          if (!isRef) continue;
+        } else if (scope === "heading") {
+          if (blk.k !== "heading") continue;
+        } else if (scope === "code") {
+          if (blk.k !== "code") continue;
+        } else if (scope === "theory") {
+          if (blk.k !== "trap" && blk.k !== "remember" && blk.k !== "theory") continue;
         }
+
+        const sec = secById[blk.s];
+        if (!sec) continue;
+
+        const haystack = blk.n;
+        let allMatch = true;
+        for (let t = 0; t < tokens.length; t++) {
+          if (!haystack.includes(tokens[t])) {
+            allMatch = false;
+            break;
+          }
+        }
+        if (!allMatch) continue;
+
+        let score = 70;
+        if (blk.k === "glossary") score = 230;
+        else if (blk.k === "trap") score = 210;
+        else if (blk.k === "remember") score = 195;
+        else if (blk.k === "theory") score = 185;
+        else if (blk.k === "syntax") score = 175;
+        else if (blk.k === "heading") score = 160;
+        else if (blk.k === "table") score = 110;
+        else if (blk.k === "list") score = 85;
+        else if (blk.k === "code") score = 75;
+
+        const firstPos = haystack.indexOf(tokens[0]);
+        if (firstPos >= 0 && firstPos < 28) score += 75;
+        if (haystack.includes(normQ)) score += 65;
+
+        if (tokens.length === 1 && tokens[0].length <= 14) {
+          const wb = new RegExp(`(?:^|[^a-z0-9_])${escapeRegExp(tokens[0])}(?:$|[^a-z0-9_])`);
+          if (wb.test(haystack)) score += 55;
+        }
+
+        results.push({
+          secId: blk.s,
+          bid: blk.b,
+          kind: blk.k,
+          secLabel: sec.kind === "section" ? `${sec.num} ${sec.title}` : (sec.kind === "appendix" ? `${sec.num} — ${sec.title}` : sec.title),
+          ctx: blk.h || sec.title,
+          text: blk.t,
+          score,
+        });
       }
-      if (!allMatch) continue;
+    }
 
-      let score = 70;
-      if (blk.k === "glossary") score = 220;
-      else if (blk.k === "syntax") score = 175;
-      else if (blk.k === "heading") score = 160;
-      else if (blk.k === "table") score = 105;
-      else if (blk.k === "list") score = 85;
-      else if (blk.k === "code") score = 65;
+    // 3. Search quiz questions & parametric generators
+    if (scope === "all" || scope === "quiz") {
+      const qIdx = getQuizSearchIndex();
+      for (let i = 0; i < qIdx.length; i++) {
+        const q = qIdx[i];
+        let allMatch = true;
+        for (let t = 0; t < tokens.length; t++) {
+          if (!q.norm.includes(tokens[t])) {
+            allMatch = false;
+            break;
+          }
+        }
+        if (!allMatch) continue;
 
-      // Boost if match is right at the start (e.g. glossary term or table key)
-      const firstPos = haystack.indexOf(tokens[0]);
-      if (firstPos >= 0 && firstPos < 28) score += 75;
-      if (haystack.includes(normQ)) score += 65;
+        let score = scope === "quiz" ? 200 : 125;
+        if (q.norm.includes(normQ)) score += 60;
+        if (q.isParam) score += 20;
 
-      // Boost whole-word match for single-word queries like "for", "int", "fopen"
-      if (tokens.length === 1 && tokens[0].length <= 12) {
-        const wb = new RegExp(`(?:^|[^a-z0-9_])${escapeRegExp(tokens[0])}(?:$|[^a-z0-9_])`);
-        if (wb.test(haystack)) score += 55;
+        results.push({
+          secId: "quiz",
+          qid: q.id,
+          bid: "",
+          kind: "quiz",
+          secLabel: q.chLabel,
+          ctx: q.topic,
+          text: q.text,
+          score,
+        });
       }
-
-      results.push({
-        secId: blk.s,
-        bid: blk.b,
-        kind: blk.k,
-        secLabel: sec.kind === "section" ? `${sec.num} ${sec.title}` : (sec.kind === "appendix" ? `${sec.num} — ${sec.title}` : sec.title),
-        ctx: blk.h || sec.title,
-        text: blk.t,
-        score,
-      });
     }
 
     results.sort((a, b) => b.score - a.score);
 
-    // Deduplicate identical (secId + bid) keeping highest score
     const seen = new Set();
     const deduped = [];
     for (const r of results) {
-      const key = `${r.secId}:${r.bid}`;
+      const key = r.qid ? `quiz:${r.qid}` : `${r.secId}:${r.bid}`;
       if (seen.has(key)) continue;
       seen.add(key);
       deduped.push(r);
@@ -248,13 +350,13 @@
 
   function renderResultList(container, items, rawQuery, selectedIdx, onSelect) {
     if (!items.length) {
-      container.innerHTML = '<div class="search-empty">Nessun risultato trovato. Prova con un termine diverso (es. <code>printf</code>, <code>puntatori</code>, <code>malloc</code>, <code>fopen</code>).</div>';
+      container.innerHTML = '<div class="search-empty">Nessun risultato trovato. Prova con un termine diverso (es. <code>printf</code>, <code>puntatori</code>, <code>malloc</code>, <code>fopen</code>, <code>padding</code>).</div>';
       return;
     }
 
     container.innerHTML = items
       .map((it, idx) => {
-        const href = buildResultHref(it.secId, it.bid, rawQuery);
+        const href = buildResultHref(it, rawQuery);
         const cls = idx === selectedIdx ? "search-result-item selected" : "search-result-item";
         const kindLabel = KIND_LABEL[it.kind] || it.kind;
         const showCtx = it.ctx && it.ctx !== it.secLabel;
@@ -278,20 +380,23 @@
     });
   }
 
-  function buildResultHref(secId, bid, rawQuery) {
+  function buildResultHref(item, rawQuery) {
+    if (item.qid) {
+      return `#quiz?qid=${encodeURIComponent(item.qid)}`;
+    }
     const params = new URLSearchParams();
-    if (bid) params.set("b", bid);
+    if (item.bid) params.set("b", item.bid);
     if (rawQuery && rawQuery.trim()) params.set("q", rawQuery.trim());
     const qs = params.toString();
-    return `#${secId}${qs ? "?" + qs : ""}`;
+    return `#${item.secId}${qs ? "?" + qs : ""}`;
   }
 
   // ================= DRAWER =================
-  function renderDrawer(activeSecId, filterText) {
+  function renderDrawer(activeRouteId, filterText) {
     const ft = normalizeStr(filterText);
 
     const makeSecLink = (sec) => {
-      const active = sec.id === activeSecId ? " active" : "";
+      const active = sec.id === activeRouteId ? " active" : "";
       const numTxt = sec.kind === "section" ? sec.num : (sec.kind === "appendix" ? sec.num.replace("Appendice ", "App. ") : "Intro");
       return (
         `<a class="drawer-item${active}" href="#${sec.id}" data-sec-id="${sec.id}">` +
@@ -301,33 +406,41 @@
       );
     };
 
-    const matchesFilter = (sec) => {
+    const matchesFilter = (sec, chap) => {
       if (!ft) return true;
-      return partSecMeta[sec.id].normTitle.includes(ft);
+      if (secMeta[sec.id].normTitle.includes(ft)) return true;
+      if (chap && normalizeStr(`${chap.num} ${chap.title}`).includes(ft)) return true;
+      return false;
     };
 
     let html = "";
     if (!ft) {
-      html += `<a class="drawer-item${activeSecId === "home" ? " active" : ""}" href="#home"><span class="drawer-item-num">Home</span><span>Indice Generale</span></a>`;
+      html += `<a class="drawer-item${activeRouteId === "home" ? " active" : ""}" href="#home"><span class="drawer-item-num">Home</span><span>Indice (15 Capitoli)</span></a>`;
+      html += `<a class="drawer-item${activeRouteId === "quiz" ? " active" : ""}" href="#quiz"><span class="drawer-item-num">Quiz</span><span>Quiz Esame C11</span></a>`;
       if (introSec) {
         html += makeSecLink(introSec);
       }
-    } else if (introSec && matchesFilter(introSec)) {
-      html += makeSecLink(introSec);
+    } else {
+      if ("quiz esame test".includes(ft)) {
+        html += `<a class="drawer-item${activeRouteId === "quiz" ? " active" : ""}" href="#quiz"><span class="drawer-item-num">Quiz</span><span>Quiz Esame C11</span></a>`;
+      }
+      if (introSec && matchesFilter(introSec, null)) {
+        html += makeSecLink(introSec);
+      }
     }
 
-    // Parts 1-6
-    for (const part of BOOK.parts) {
-      const partSecs = part.sectionIds.map((id) => secById[id]).filter(Boolean);
-      const filteredSecs = partSecs.filter(matchesFilter);
+    // 15 Chapters
+    for (const chap of BOOK.chapters) {
+      const chapSecs = chap.sectionIds.map((id) => secById[id]).filter(Boolean);
+      const filteredSecs = chapSecs.filter((s) => matchesFilter(s, chap));
       if (ft && !filteredSecs.length) continue;
 
-      const containsActive = part.sectionIds.includes(activeSecId);
-      const collapsedClass = !ft && activeSecId !== "home" && !containsActive ? " collapsed" : "";
+      const containsActive = chap.sectionIds.includes(activeRouteId);
+      const collapsedClass = !ft && activeRouteId !== "home" && !containsActive ? " collapsed" : "";
       html +=
-        `<div class="drawer-group${collapsedClass}" data-group="${part.id}">` +
+        `<div class="drawer-group${collapsedClass}" data-group="${chap.id}">` +
         `<button class="drawer-group-btn" type="button">` +
-        `<span>${escapeHtml(part.label)} · ${escapeHtml(part.title)}</span>` +
+        `<span>${escapeHtml(chap.num)} · ${escapeHtml(chap.title)}</span>` +
         `<svg class="drawer-group-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>` +
         `</button>` +
         `<div class="drawer-group-list">${filteredSecs.map(makeSecLink).join("")}</div>` +
@@ -335,10 +448,10 @@
     }
 
     // Appendices
-    const filteredApp = appendices.filter(matchesFilter);
+    const filteredApp = appendices.filter((a) => matchesFilter(a, null));
     if (!ft || filteredApp.length) {
-      const containsApp = appendices.some((a) => a.id === activeSecId);
-      const collapsedClass = !ft && activeSecId !== "home" && !containsApp ? " collapsed" : "";
+      const containsApp = appendices.some((a) => a.id === activeRouteId);
+      const collapsedClass = !ft && activeRouteId !== "home" && !containsApp ? " collapsed" : "";
       html +=
         `<div class="drawer-group${collapsedClass}" data-group="appendices">` +
         `<button class="drawer-group-btn" type="button">` +
@@ -398,26 +511,32 @@
   }
 
   // ================= HOME VIEW =================
-  function renderHome() {
-    readerView.hidden = true;
-    homeView.hidden = false;
-    document.title = `${BOOK.meta.title} — Indice & Dizionario`;
+  function chapterInFilter(chapIdx, filterId) {
+    if (filterId === "all") return true;
+    const grp = CHAPTER_GROUPS.find((g) => g.id === filterId);
+    if (!grp || !grp.range) return false;
+    const num = chapIdx + 1;
+    return num >= grp.range[0] && num <= grp.range[1];
+  }
 
-    const partFilterButtons = [
-      `<button class="filter-chip${activePartFilter === "all" ? " active" : ""}" data-pfilter="all" type="button">Tutte (6 Parti + Appendici)</button>`,
-      ...BOOK.parts.map(
-        (p) =>
-          `<button class="filter-chip${activePartFilter === p.id ? " active" : ""}" data-pfilter="${p.id}" type="button">${escapeHtml(p.label)}</button>`
-      ),
-      `<button class="filter-chip${activePartFilter === "appendices" ? " active" : ""}" data-pfilter="appendices" type="button">Appendici</button>`,
-    ].join("");
+  function renderHome() {
+    if (window.QuizApp && window.QuizApp.onLeave) window.QuizApp.onLeave();
+    readerView.hidden = true;
+    quizView.hidden = true;
+    homeView.hidden = false;
+    if (quizNavBtn) quizNavBtn.classList.remove("active");
+    document.title = `${BOOK.meta.title} — Indice & Teoria d'Esame`;
+
+    const filterButtons = CHAPTER_GROUPS.map(
+      (g) => `<button class="filter-chip${activeChapFilter === g.id ? " active" : ""}" data-pfilter="${g.id}" type="button">${escapeHtml(g.label)}</button>`
+    ).join("");
 
     const cardsHtml = [];
 
-    for (const part of BOOK.parts) {
-      if (activePartFilter !== "all" && activePartFilter !== part.id) continue;
-      const partSecs = part.sectionIds.map((id) => secById[id]).filter(Boolean);
-      const rows = partSecs
+    BOOK.chapters.forEach((chap, chapIdx) => {
+      if (!chapterInFilter(chapIdx, activeChapFilter)) return;
+      const chapSecs = chap.sectionIds.map((id) => secById[id]).filter(Boolean);
+      const rows = chapSecs
         .map(
           (s) =>
             `<a class="sec-row" href="#${s.id}">` +
@@ -425,7 +544,7 @@
             `<span class="sec-row-num">${escapeHtml(s.num)}</span>` +
             `<span class="sec-row-title">${escapeHtml(s.title)}</span>` +
             `</span>` +
-            `<span class="sec-row-pages">p. ${s.startPage}–${s.endPage}</span>` +
+            `<span class="sec-row-pages">Apri →</span>` +
             `</a>`
         )
         .join("");
@@ -433,16 +552,19 @@
       cardsHtml.push(
         `<section class="part-card">` +
         `<div class="part-card-head">` +
-        `<span class="part-badge">${escapeHtml(part.label)}</span>` +
-        `<h2 class="part-card-title">${escapeHtml(part.title)}</h2>` +
-        (part.refs ? `<p class="part-card-refs">${part.refs}</p>` : "") +
+        `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
+        `<span class="part-badge">${escapeHtml(chap.num.toUpperCase())}</span>` +
+        `<a class="sec-row-pages" href="#quiz?chapter=${chap.id}" style="color:var(--primary);font-weight:700;">Quiz Cap. ${chapIdx + 1} →</a>` +
+        `</div>` +
+        `<h2 class="part-card-title">${escapeHtml(chap.title)}</h2>` +
+        (chap.refs ? `<p class="part-card-refs">${escapeHtml(chap.refs)}</p>` : "") +
         `</div>` +
         `<div class="sec-list">${rows}</div>` +
         `</section>`
       );
-    }
+    });
 
-    if (activePartFilter === "all" || activePartFilter === "appendices") {
+    if (activeChapFilter === "all" || activeChapFilter === "appendices") {
       const appRows = appendices
         .map(
           (s) =>
@@ -451,7 +573,7 @@
             `<span class="sec-row-num">${escapeHtml(s.num.replace("Appendice ", "App. "))}</span>` +
             `<span class="sec-row-title">${escapeHtml(s.title)}</span>` +
             `</span>` +
-            `<span class="sec-row-pages">p. ${s.startPage}–${s.endPage}</span>` +
+            `<span class="sec-row-pages">Apri →</span>` +
             `</a>`
         )
         .join("");
@@ -460,7 +582,7 @@
         `<section class="part-card wide">` +
         `<div class="part-card-head">` +
         `<span class="part-badge">APPENDICI A–E</span>` +
-        `<h2 class="part-card-title">Consultazione rapida, Sintassi, Errori, Glossario e File di Laboratorio</h2>` +
+        `<h2 class="part-card-title">Sintassi C11, Errori Comuni, Glossario, File di Esempio e Registro Revisioni</h2>` +
         `</div>` +
         `<div class="sec-list">${appRows}</div>` +
         `</section>`
@@ -479,31 +601,30 @@
       `<svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
       `<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>` +
       `</svg>` +
-      `<input id="home-search-input" class="home-search-input" type="search" placeholder="Cerca subito un argomento, una parola chiave o una funzione C (es. fopen, malloc, switch, overflow)…" autocomplete="off">` +
+      `<input id="home-search-input" class="home-search-input" type="search" placeholder="Cerca subito un argomento, trabocchetto, sintassi C o domanda quiz (es. fopen, malloc, padding, LIFO)…" autocomplete="off">` +
       `<button id="home-search-clear" class="home-search-clear" type="button" hidden>Pulisci</button>` +
       `</div>` +
       `<div id="home-inline-results" class="home-inline-results" hidden></div>` +
       `</div>` +
       `<div class="quick-strip" aria-label="Strumenti di consultazione rapida">` +
-      `<a class="tonal-chip" href="#app-a"><span class="tonal-chip-code">App. A</span> Tabella Sintassi C</a>` +
-      `<a class="tonal-chip" href="#app-b"><span class="tonal-chip-code">App. B</span> 20 Errori Comuni</a>` +
+      `<a class="tonal-chip" href="#quiz"><span class="tonal-chip-code">QUIZ</span> Simulazione Esame &amp; Esercizi</a>` +
+      `<a class="tonal-chip" href="#app-a"><span class="tonal-chip-code">App. A</span> Tabella Sintassi C11</a>` +
+      `<a class="tonal-chip" href="#app-b"><span class="tonal-chip-code">App. B</span> Errori Comuni</a>` +
       `<a class="tonal-chip" href="#app-c"><span class="tonal-chip-code">App. C</span> Glossario</a>` +
-      `<a class="tonal-chip" href="#app-d"><span class="tonal-chip-code">App. D</span> File di Laboratorio</a>` +
-      `<a class="tonal-chip" href="#app-e"><span class="tonal-chip-code">App. E</span> Contrasti e Refusi</a>` +
-      `<a class="tonal-chip" href="#intro"><span class="tonal-chip-code">Intro</span> Come usare il libro</a>` +
+      `<a class="tonal-chip" href="#app-d"><span class="tonal-chip-code">App. D</span> File del Corso</a>` +
+      `<a class="tonal-chip" href="#app-e"><span class="tonal-chip-code">App. E</span> Revisioni e Refusi</a>` +
+      `<a class="tonal-chip" href="#intro"><span class="tonal-chip-code">Intro</span> Guida allo studio</a>` +
       `</div>` +
-      `<div class="part-filter-bar" role="tablist" aria-label="Filtra per parte">${partFilterButtons}</div>` +
+      `<div class="part-filter-bar" role="tablist" aria-label="Filtra capitoli">${filterButtons}</div>` +
       `<div class="parts-grid">${cardsHtml.join("")}</div>`;
 
-    // Bind Home filter chips
     homeView.querySelectorAll(".filter-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activePartFilter = btn.dataset.pfilter;
+        activeChapFilter = btn.dataset.pfilter;
         renderHome();
       });
     });
 
-    // Bind Home dictionary search
     const homeInput = document.getElementById("home-search-input");
     const homeClear = document.getElementById("home-search-clear");
     const homeResBox = document.getElementById("home-inline-results");
@@ -548,7 +669,7 @@
       } else if (e.key === "Enter" && homeSelectedIdx >= 0) {
         e.preventDefault();
         const chosen = homeResults[homeSelectedIdx];
-        window.location.hash = buildResultHref(chosen.secId, chosen.bid, homeInput.value);
+        window.location.hash = buildResultHref(chosen, homeInput.value);
       } else if (e.key === "Escape") {
         homeInput.value = "";
         updateHomeSearch();
@@ -568,6 +689,7 @@
 
   // ================= READER VIEW =================
   function renderReader(secId, params) {
+    if (window.QuizApp && window.QuizApp.onLeave) window.QuizApp.onLeave();
     const sec = secById[secId];
     if (!sec) {
       renderHome();
@@ -575,20 +697,22 @@
     }
 
     homeView.hidden = true;
+    quizView.hidden = true;
     readerView.hidden = false;
+    if (quizNavBtn) quizNavBtn.classList.remove("active");
 
     const fullTitle = sec.kind === "section"
       ? `${sec.num} ${sec.title}`
       : (sec.kind === "appendix" ? `${sec.num} — ${sec.title}` : sec.title);
     document.title = `${fullTitle} — Programmazione I`;
 
-    const part = partById[sec.partId];
-    const crumbMid = part
-      ? `<span>/</span><span>${escapeHtml(part.label)}: ${escapeHtml(part.title)}</span>`
+    const chap = chapById[sec.chapterId];
+    const crumbMid = chap
+      ? `<span>/</span><span>${escapeHtml(chap.num)}: ${escapeHtml(chap.title)}</span>`
       : (sec.kind === "appendix" ? `<span>/</span><span>Appendici</span>` : "");
 
-    const partBadge = part
-      ? part.label
+    const chapBadge = chap
+      ? chap.num.toUpperCase()
       : (sec.kind === "appendix" ? sec.num.toUpperCase() : "INTRODUZIONE");
 
     const tocHtml = sec.toc && sec.toc.length
@@ -613,6 +737,13 @@
         `</div>`
       : "";
 
+    const chapterQuizCta = chap
+      ? `<div class="reader-quiz-cta">` +
+        `<div class="reader-quiz-cta-text"><strong>Metti alla prova il ${escapeHtml(chap.num)}</strong> — Esercitati con domande teoriche e di codice su <em>${escapeHtml(chap.title)}</em>.</div>` +
+        `<a class="quiz-btn-secondary" href="#quiz?chapter=${chap.id}">Avvia Quiz su questo capitolo →</a>` +
+        `</div>`
+      : "";
+
     const curIdx = secOrder.indexOf(sec.id);
     const prevSec = curIdx > 0 ? secById[secOrder[curIdx - 1]] : null;
     const nextSec = curIdx >= 0 && curIdx < secOrder.length - 1 ? secById[secOrder[curIdx + 1]] : null;
@@ -631,6 +762,10 @@
         `</a>`
       : `<div></div>`;
 
+    const sourceBadge = sec.sourceRef
+      ? `<span class="meta-pages">${escapeHtml(sec.sourceRef)}</span>`
+      : "";
+
     readerView.innerHTML =
       `<div class="reader-breadcrumb">` +
       `<a href="#home">Home</a>` +
@@ -639,19 +774,19 @@
       `</div>` +
       `<header class="reader-header">` +
       `<div class="reader-meta-row">` +
-      `<span class="meta-pill">${escapeHtml(partBadge)}</span>` +
-      `<span class="meta-pages">Libro PDF · Pag. ${sec.startPage}${sec.endPage > sec.startPage ? "–" + sec.endPage : ""}</span>` +
+      `<span class="meta-pill">${escapeHtml(chapBadge)}</span>` +
+      sourceBadge +
       `</div>` +
       `<h1 class="reader-title">${escapeHtml(fullTitle)}</h1>` +
       `</header>` +
       tocHtml +
       hitBanner +
       `<div class="book-body" id="book-body">${sec.html}</div>` +
+      chapterQuizCta +
       `<nav class="reader-pager" aria-label="Navigazione tra sezioni">${prevCard}${nextCard}</nav>`;
 
     const bookBody = document.getElementById("book-body");
 
-    // Bind copy buttons
     bookBody.querySelectorAll(".copy-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const pre = btn.closest(".code-wrap").querySelector("pre");
@@ -660,7 +795,6 @@
       });
     });
 
-    // Bind step jump chips smoothly without breaking hash routing
     readerView.querySelectorAll(".step-chip").forEach((chip) => {
       chip.addEventListener("click", (e) => {
         e.preventDefault();
@@ -673,7 +807,6 @@
       });
     });
 
-    // Highlight search hits if navigated from search
     if (query) {
       const targetBlock = bid ? bookBody.querySelector(`[data-bid="${CSS.escape(bid)}"]`) : null;
       if (targetBlock) {
@@ -836,9 +969,10 @@
   function updateModalSearch() {
     const q = modalSearchInput.value.trim();
     if (!q) {
-      modalSearchMeta.textContent = "Digita per cercare in tutto il manuale (275 pagine, 33 argomenti, Glossario e Sintassi).";
+      const qCount = (window.QUIZ_THEORY ? window.QUIZ_THEORY.length : 0) + (window.QUIZ_PARAMETRIC ? window.QUIZ_PARAMETRIC.length : 0);
+      modalSearchMeta.textContent = `Digita per cercare nei 15 capitoli, Teoria d'Esame, Appendici${qCount ? " e " + qCount + " Quiz/Generatori" : ""}.`;
       modalSearchResults.innerHTML =
-        '<div class="search-empty">Suggerimenti: prova <code>fopen</code>, <code>malloc</code>, <code>switch</code>, <code>puntatori</code>, <code>overflow</code> o <code>printf</code>.</div>';
+        '<div class="search-empty">Suggerimenti: prova <code>fopen</code>, <code>malloc</code>, <code>padding</code>, <code>sizeof</code>, <code>Böhm-Jacopini</code> o <code>Insertion Sort</code>.</div>';
       modalResults = [];
       modalSelectedIdx = -1;
       return;
@@ -867,7 +1001,29 @@
   }
 
   function handleRoute() {
-    const { id, params } = parseHash();
+    let { id, params } = parseHash();
+    if (LEGACY_ROUTE_MAP[id]) {
+      id = LEGACY_ROUTE_MAP[id];
+    }
+
+    if (id === "quiz") {
+      if (scrollObserver) {
+        scrollObserver.disconnect();
+        scrollObserver = null;
+      }
+      renderDrawer("quiz", drawerFilter.value);
+      homeView.hidden = true;
+      readerView.hidden = true;
+      quizView.hidden = false;
+      if (quizNavBtn) quizNavBtn.classList.add("active");
+      document.title = `Quiz Esame C11 — Programmazione I`;
+      if (window.QuizApp && typeof window.QuizApp.render === "function") {
+        window.QuizApp.render(params);
+      }
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+
     const targetId = secById[id] ? id : "home";
     renderDrawer(targetId, drawerFilter.value);
     if (targetId === "home") {
@@ -883,7 +1039,8 @@
   drawerBackdrop.addEventListener("click", closeMobileDrawer);
   drawerFilter.addEventListener("input", () => {
     const { id } = parseHash();
-    renderDrawer(secById[id] ? id : "home", drawerFilter.value);
+    const resolved = LEGACY_ROUTE_MAP[id] || id;
+    renderDrawer(secById[resolved] || resolved === "quiz" ? resolved : "home", drawerFilter.value);
   });
 
   openSearchBtn.addEventListener("click", openSearchModal);
@@ -919,7 +1076,7 @@
       e.preventDefault();
       const chosen = modalResults[modalSelectedIdx];
       closeSearchModal();
-      window.location.hash = buildResultHref(chosen.secId, chosen.bid, modalSearchInput.value);
+      window.location.hash = buildResultHref(chosen, modalSearchInput.value);
     }
   });
 
@@ -961,7 +1118,6 @@
     }
   });
 
-  // Init
   if (isMobile()) {
     menuBtn.setAttribute("aria-expanded", "false");
   }
