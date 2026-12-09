@@ -48,6 +48,7 @@
     {
       id: "param_cap04_int_div",
       chapterId: "cap-04",
+      sectionId: "cap-04-4",
       title: "Divisione tra interi assegnata a double",
       topic: "Divisione intera e conversione implicita",
       keywords: "divisione intera troncamento double cast",
@@ -65,6 +66,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -79,6 +81,7 @@
     {
       id: "param_cap04_cast_trap",
       chapterId: "cap-04",
+      sectionId: "cap-04-4",
       title: "Cast dentro vs fuori dalle parentesi",
       topic: "Type casting e precedenza",
       keywords: "cast esplicito double divisione",
@@ -99,6 +102,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -113,6 +117,7 @@
     {
       id: "param_cap04_precedence",
       chapterId: "cap-04",
+      sectionId: "cap-04-3",
       title: "Precedenza aritmetica e resto",
       topic: "Operatori aritmetici e precedenza",
       keywords: "precedenza modulo moltiplicazione divisione",
@@ -131,6 +136,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -145,6 +151,7 @@
     {
       id: "param_cap04_inc_pre_post",
       chapterId: "cap-04",
+      sectionId: "cap-04-2",
       title: "Pre-incremento vs Post-incremento",
       topic: "Operatori ++ e --",
       keywords: "preincremento postincremento espressione",
@@ -174,6 +181,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -190,6 +198,7 @@
     {
       id: "param_cap04_unsigned_wrap",
       chapterId: "cap-04",
+      sectionId: "cap-04-5",
       title: "Wrap-around su unsigned char (8 bit)",
       topic: "Overflow su interi senza segno",
       keywords: "unsigned char overflow wraparound modulo 256",
@@ -202,6 +211,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -216,6 +226,7 @@
     {
       id: "param_cap04_short_circuit",
       chapterId: "cap-04",
+      sectionId: "cap-04-3",
       title: "Valutazione in cortocircuito (short-circuit)",
       topic: "Operatori logici && e ||",
       keywords: "short-circuit evaluation side effect",
@@ -242,6 +253,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -262,6 +274,7 @@
     {
       id: "param_cap04_ternary",
       chapterId: "cap-04",
+      sectionId: "cap-04-3",
       title: "Espressione con operatore ternario ?:",
       topic: "Operatore condizionale ternario",
       keywords: "ternario condizione valore",
@@ -277,6 +290,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -291,6 +305,7 @@
     {
       id: "param_cap04_compound_prec",
       chapterId: "cap-04",
+      sectionId: "cap-04-2",
       title: "Assegnamento composto *= con espressione",
       topic: "Operatori di assegnamento composto",
       keywords: "assegnamento composto precedenza *=",
@@ -305,6 +320,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -321,6 +337,7 @@
     {
       id: "param_cap05_for_count",
       chapterId: "cap-05",
+      sectionId: "cap-05-3",
       title: "Conteggio iterazioni e somma di un for",
       topic: "Ciclo for con passo variabile",
       keywords: "for contatore passo <= somma",
@@ -343,6 +360,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -361,6 +379,7 @@
     {
       id: "param_cap05_while_accum",
       chapterId: "cap-05",
+      sectionId: "cap-05-3",
       title: "Traccia ciclo while",
       topic: "Ciclo while e accumulatore",
       keywords: "while accumulatore trace",
@@ -378,6 +397,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -396,6 +416,7 @@
     {
       id: "param_cap05_dowhile_false",
       chapterId: "cap-05",
+      sectionId: "cap-05-3",
       title: "Comportamento post-condizionato do-while",
       topic: "Ciclo do-while",
       keywords: "do-while condizione falsa prima iterazione",
@@ -410,6 +431,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -428,6 +450,7 @@
     {
       id: "param_cap05_switch_fallthrough",
       chapterId: "cap-05",
+      sectionId: "cap-05-3",
       title: "switch con assenza di break (fall-through)",
       topic: "switch fall-through",
       keywords: "switch case break fall-through",
@@ -445,6 +468,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -463,6 +487,7 @@
     {
       id: "param_cap05_for_continue_break",
       chapterId: "cap-05",
+      sectionId: "cap-05-4",
       title: "for con continue e break combinati",
       topic: "continue e break nei cicli",
       keywords: "for continue break controllo flusso",
@@ -486,6 +511,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -502,6 +528,7 @@
     {
       id: "param_cap06_pass_by_val_shadow",
       chapterId: "cap-06",
+      sectionId: "cap-06-2",
       title: "Passaggio per valore e shadowing",
       topic: "Passaggio per valore e scope",
       keywords: "funzioni passaggio per valore scope shadowing",
@@ -514,6 +541,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -528,6 +556,7 @@
     {
       id: "param_cap06_static_counter",
       chapterId: "cap-06",
+      sectionId: "cap-06-2",
       title: "Variabile locale static su più chiamate",
       topic: "Durata di memorizzazione static",
       keywords: "static variabile locale persistenza",
@@ -543,6 +572,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -561,6 +591,7 @@
     {
       id: "param_cap06_recursion_trace",
       chapterId: "cap-06",
+      sectionId: "cap-06-4",
       title: "Traccia di funzione ricorsiva",
       topic: "Ricorsione",
       keywords: "ricorsione caso base traccia stack",
@@ -578,6 +609,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -594,6 +626,7 @@
     {
       id: "param_cap07_partial_init",
       chapterId: "cap-07",
+      sectionId: "cap-07-1",
       title: "Inizializzazione parziale di un array",
       topic: "Dichiarazione e inizializzazione array",
       keywords: "array inizializzazione parziale zero",
@@ -607,6 +640,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -621,6 +655,7 @@
     {
       id: "param_cap07_sizeof_decay",
       chapterId: "cap-07",
+      sectionId: "cap-07-1",
       title: "sizeof nel main vs dentro una funzione (Array Decay)",
       topic: "Array decay e sizeof",
       keywords: "sizeof array decay funzione 64 bit",
@@ -633,6 +668,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -647,6 +683,7 @@
     {
       id: "param_cap07_matrix_2d",
       chapterId: "cap-07",
+      sectionId: "cap-07-4",
       title: "Inizializzazione per righe di matrice 2D",
       topic: "Array multidimensionali",
       keywords: "matrice 2D inizializzazione parziale",
@@ -663,6 +700,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -677,6 +715,7 @@
     {
       id: "param_cap07_binsearch_steps",
       chapterId: "cap-07",
+      sectionId: "cap-07-2",
       title: "Passi della ricerca binaria su array ordinato",
       topic: "Ricerca binaria",
       keywords: "ricerca binaria dicotomica middle confronti",
@@ -688,6 +727,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -704,6 +744,7 @@
     {
       id: "param_cap08_ptr_index",
       chapterId: "cap-08",
+      sectionId: "cap-08-2",
       title: "Aritmetica dei puntatori *(p + k)",
       topic: "Aritmetica dei puntatori",
       keywords: "puntatori aritmetica offset array",
@@ -718,6 +759,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -732,6 +774,7 @@
     {
       id: "param_cap08_ptr_byte_offset",
       chapterId: "cap-08",
+      sectionId: "cap-08-2",
       title: "Scostamento in byte dell'aritmetica dei puntatori",
       topic: "Aritmetica dei puntatori e byte",
       keywords: "puntatori byte sizeof indirizzo",
@@ -746,6 +789,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -760,6 +804,7 @@
     {
       id: "param_cap08_ptr_diff",
       chapterId: "cap-08",
+      sectionId: "cap-08-2",
       title: "Differenza tra due puntatori q - p",
       topic: "Differenza tra puntatori",
       keywords: "ptrdiff_t differenza puntatori elementi byte",
@@ -773,6 +818,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -787,6 +833,7 @@
     {
       id: "param_cap08_star_inc",
       chapterId: "cap-08",
+      sectionId: "cap-08-2",
       title: "Espressione *p++ vs (*p)++",
       topic: "Precedenza puntatori e ++",
       keywords: "*p++ (*p)++ precedenza dereferenziazione",
@@ -812,6 +859,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -832,6 +880,7 @@
     {
       id: "param_cap08_alias_swap",
       chapterId: "cap-08",
+      sectionId: "cap-08-1",
       title: "Modifica indiretta con alias di puntatori",
       topic: "Dereferenziazione e alias",
       keywords: "puntatori dereferenziazione alias",
@@ -847,6 +896,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -867,6 +917,7 @@
     {
       id: "param_cap09_alloc_bytes",
       chapterId: "cap-09",
+      sectionId: "cap-09-2",
       title: "Calcolo byte e valore iniziale di malloc vs calloc",
       topic: "malloc vs calloc",
       keywords: "malloc calloc sizeof byte inizializzazione",
@@ -886,6 +937,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -906,6 +958,7 @@
     {
       id: "param_cap09_realloc_state",
       chapterId: "cap-09",
+      sectionId: "cap-09-2",
       title: "Ridimensionamento con realloc",
       topic: "realloc e preservazione dati",
       keywords: "realloc memoria dinamica vecchi elementi",
@@ -920,6 +973,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -939,6 +993,7 @@
     {
       id: "param_cap09_dyn_2d_bytes",
       chapterId: "cap-09",
+      sectionId: "cap-09-2",
       title: "Spazio Heap per matrice int ** vs blocco 1D",
       topic: "Matrici dinamiche",
       keywords: "matrice dinamica int ** sizeof Heap",
@@ -952,6 +1007,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -972,6 +1028,7 @@
     {
       id: "param_cap10_strlen_sizeof",
       chapterId: "cap-10",
+      sectionId: "cap-10-1",
       title: "strlen(s) vs sizeof(s) su buffer di caratteri",
       topic: "Lunghezza logica vs capacità fisica",
       keywords: "strlen sizeof stringa terminatore",
@@ -985,6 +1042,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1003,6 +1061,7 @@
     {
       id: "param_cap10_strcmp_sign",
       chapterId: "cap-10",
+      sectionId: "cap-10-5",
       title: "Segno restituito da strcmp(s1, s2)",
       topic: "Confronto lessicografico strcmp",
       keywords: "strcmp ASCII confronto stringhe",
@@ -1020,6 +1079,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1034,6 +1094,7 @@
     {
       id: "param_cap10_char_ascii",
       chapterId: "cap-10",
+      sectionId: "cap-10-3",
       title: "Aritmetica sui caratteri ASCII",
       topic: "Caratteri ASCII e conversioni",
       keywords: "ASCII char aritmetica conversione",
@@ -1059,6 +1120,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1073,6 +1135,7 @@
     {
       id: "param_cap10_strncat_len",
       chapterId: "cap-10",
+      sectionId: "cap-10-5",
       title: "Concatenazione limitata strncat e strlen",
       topic: "Funzioni <string.h>",
       keywords: "strncat strlen terminatore",
@@ -1087,6 +1150,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1107,6 +1171,7 @@
     {
       id: "param_cap11_struct_padding",
       chapterId: "cap-11",
+      sectionId: "cap-11-1",
       title: "Calcolo sizeof(struct) con allineamento e padding",
       topic: "Allineamento e padding in struct",
       keywords: "struct sizeof padding allineamento",
@@ -1143,6 +1208,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1157,6 +1223,7 @@
     {
       id: "param_cap11_union_size",
       chapterId: "cap-11",
+      sectionId: "cap-11-1",
       title: "Dimensione di una union",
       topic: "Unioni (union)",
       keywords: "union sizeof memoria condivisa",
@@ -1174,6 +1241,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1188,6 +1256,7 @@
     {
       id: "param_cap11_bitwise_ops",
       chapterId: "cap-11",
+      sectionId: "cap-11-2",
       title: "Operazioni bit a bit (&, |, ^)",
       topic: "Operatori bitwise",
       keywords: "bitwise AND OR XOR binario",
@@ -1209,6 +1278,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1223,6 +1293,7 @@
     {
       id: "param_cap11_bit_mask_shift",
       chapterId: "cap-11",
+      sectionId: "cap-11-2",
       title: "Set e clear di bit tramite shift e maschere",
       topic: "Maschere di bit",
       keywords: "shift maschera bit set clear",
@@ -1239,6 +1310,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1260,6 +1332,7 @@
     {
       id: "param_cap12_fseek_offset",
       chapterId: "cap-12",
+      sectionId: "cap-12-1",
       title: "Offset in byte per accesso diretto con fseek",
       topic: "Accesso casuale ai file binari",
       keywords: "fseek SEEK_SET ftell record binari",
@@ -1272,6 +1345,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1286,6 +1360,7 @@
     {
       id: "param_cap12_fwrite_return",
       chapterId: "cap-12",
+      sectionId: "cap-12-1",
       title: "Valore di ritorno di fwrite vs byte scritti",
       topic: "Scrittura binaria fwrite",
       keywords: "fwrite return count sizeof byte",
@@ -1300,6 +1375,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1320,6 +1396,7 @@
     {
       id: "param_cap13_argc_argv",
       chapterId: "cap-13",
+      sectionId: "cap-13-1",
       title: "Valori di argc e argv[] da riga di comando",
       topic: "Argomenti al main (argc, argv)",
       keywords: "argc argv main CLI",
@@ -1338,6 +1415,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1356,6 +1434,7 @@
     {
       id: "param_cap13_macro_no_parens",
       chapterId: "cap-13",
+      sectionId: "cap-13-3",
       title: "Espansione testuale di macro #define senza parentesi",
       topic: "Preprocessore e macro",
       keywords: "#define macro parentesi precedenza",
@@ -1372,6 +1451,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1388,6 +1468,7 @@
     {
       id: "param_cap14_stack_lifo",
       chapterId: "cap-14",
+      sectionId: "cap-14-3",
       title: "Traccia di operazioni push/pop su Pila (LIFO)",
       topic: "Pila (Stack — LIFO)",
       keywords: "stack pila push pop LIFO",
@@ -1405,6 +1486,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1423,6 +1505,7 @@
     {
       id: "param_cap14_queue_fifo",
       chapterId: "cap-14",
+      sectionId: "cap-14-3",
       title: "Traccia di operazioni enqueue/dequeue su Coda (FIFO)",
       topic: "Coda (Queue — FIFO)",
       keywords: "queue coda enqueue dequeue FIFO",
@@ -1438,6 +1521,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1458,6 +1542,7 @@
     {
       id: "param_cap15_bubble_pass1",
       chapterId: "cap-15",
+      sectionId: "cap-15-1",
       title: "Stato dell'array dopo 1 passata di Bubble Sort",
       topic: "Bubble Sort traccia",
       keywords: "bubble sort passata adiacenti ordinamento",
@@ -1489,6 +1574,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
@@ -1509,6 +1595,7 @@
     {
       id: "param_cap15_selection_pass",
       chapterId: "cap-15",
+      sectionId: "cap-15-3",
       title: "Stato e confronti nel Selection Sort",
       topic: "Selection Sort traccia",
       keywords: "selection sort minimo passata scambio",
@@ -1534,6 +1621,7 @@
         return {
           id: this.id,
           chapterId: this.chapterId,
+          sectionId: this.sectionId,
           topic: this.topic,
           difficulty: this.difficulty,
           isParametric: true,
