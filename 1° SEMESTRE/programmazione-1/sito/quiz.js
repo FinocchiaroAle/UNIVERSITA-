@@ -42,6 +42,30 @@
     return map;
   }
 
+  function getSectionMap() {
+    const map = Object.create(null);
+    const secs = getBook().sections || [];
+    for (let i = 0; i < secs.length; i++) {
+      map[secs[i].id] = secs[i];
+    }
+    return map;
+  }
+
+  function resolveTheorySection(q) {
+    if (!q) return null;
+    const secMap = getSectionMap();
+    if (q.sectionId && secMap[q.sectionId]) {
+      return secMap[q.sectionId];
+    }
+    const secs = getBook().sections || [];
+    for (let i = 0; i < secs.length; i++) {
+      if (secs[i].chapterId === q.chapterId) {
+        return secs[i];
+      }
+    }
+    return null;
+  }
+
   function escapeHtml(str) {
     return String(str == null ? "" : str)
       .replace(/&/g, "&amp;")
@@ -325,6 +349,7 @@
           seenKeys.add(sig);
           chosen = Object.assign({}, inst, {
             id: gen.id,
+            sectionId: gen.sectionId || inst.sectionId,
             title: gen.title,
             isParametric: true,
           });
@@ -690,10 +715,15 @@
     const head = ansObj.isCorrect
       ? "Risposta corretta!"
       : `Risposta errata · La risposta corretta è ${LETTERS[q.correct]}`;
+    const sec = resolveTheorySection(q);
+    const theoryHtml = sec
+      ? `<div class="quiz-exp-theory"><a class="quiz-theory-link" href="#${escapeHtml(sec.id)}" target="_blank" rel="noopener">📖 Approfondisci nella teoria: ${escapeHtml(sec.num)} — ${escapeHtml(sec.title)} →</a></div>`
+      : "";
     return (
       `<div class="quiz-explanation ${cls}">` +
       `<div class="quiz-exp-head">${escapeHtml(head)}</div>` +
       `<div class="quiz-exp-body">${formatInlineText(q.explanation || "")}</div>` +
+      theoryHtml +
       `</div>`
     );
   }
@@ -724,6 +754,10 @@
     const chap = chapMap[q.chapterId];
     const chapLabel = chap ? `${chap.num} — ${chap.title}` : (q.chapterId || "");
     const diffLabel = DIFF_LABELS[q.difficulty] || "Media";
+    const sec = resolveTheorySection(q);
+    const theoryBtnHtml = sec
+      ? `<a class="quiz-theory-btn" href="#${escapeHtml(sec.id)}" target="_blank" rel="noopener" title="Apri la sezione di teoria in una nuova scheda">📖 Ripassa teoria (${escapeHtml(sec.num)}) →</a>`
+      : "";
     const pctDone = Math.round(((session.idx + (answered ? 1 : 0)) / total) * 100);
 
     const timerHtml =
@@ -795,6 +829,7 @@
       `<span>Argomento: <strong>${escapeHtml(q.topic || q.title || "Generale")}</strong></span>` +
       "<span>·</span>" +
       `<span>Difficoltà: ${escapeHtml(diffLabel)}</span>` +
+      theoryBtnHtml +
       "</div>" +
       `<p class="quiz-q-text">${formatInlineText(q.question)}</p>` +
       codeHtml +
@@ -842,6 +877,7 @@
       regenBtn.addEventListener("click", () => {
         const fresh = Object.assign({}, session.sourceGen.generate(), {
           id: session.sourceGen.id,
+          sectionId: session.sourceGen.sectionId,
           title: session.sourceGen.title,
           isParametric: true,
         });
@@ -894,6 +930,7 @@
           regenBtn.addEventListener("click", () => {
             const fresh = Object.assign({}, session.sourceGen.generate(), {
               id: session.sourceGen.id,
+              sectionId: session.sourceGen.sectionId,
               title: session.sourceGen.title,
               isParametric: true,
             });
@@ -964,6 +1001,67 @@
     const passCls = pct >= 60 ? "pass" : "fail";
     const chaps = getBook().chapters || [];
     const chapMap = getChapterMap();
+    const secs = getBook().sections || [];
+    const secOrder = Object.create(null);
+    for (let i = 0; i < secs.length; i++) {
+      secOrder[secs[i].id] = i;
+    }
+
+    const recapMap = Object.create(null);
+    for (let i = 0; i < wrongQuestions.length; i++) {
+      const wq = wrongQuestions[i];
+      const sec = resolveTheorySection(wq);
+      if (!sec) continue;
+      if (!recapMap[sec.id]) {
+        recapMap[sec.id] = { sec, count: 0, topics: [], topicSet: new Set() };
+      }
+      const entry = recapMap[sec.id];
+      entry.count++;
+      const tp = wq.topic || wq.title || "";
+      if (tp && !entry.topicSet.has(tp)) {
+        entry.topicSet.add(tp);
+        entry.topics.push(tp);
+      }
+    }
+
+    const recapEntries = Object.keys(recapMap)
+      .map((id) => recapMap[id])
+      .sort((a, b) => b.count - a.count || (secOrder[a.sec.id] || 0) - (secOrder[b.sec.id] || 0));
+
+    let recapHtml = "";
+    if (wrongQuestions.length === 0) {
+      recapHtml =
+        '<div class="quiz-study-recap is-perfect">' +
+        "<h3>Cosa ripassare in base agli errori</h3>" +
+        '<p class="quiz-recap-ok">Nessun errore registrato: tutti gli argomenti di questa sessione risultano acquisiti!</p>' +
+        "</div>";
+    } else {
+      const recapRows = recapEntries
+        .map((entry) => {
+          const sec = entry.sec;
+          const errLabel = entry.count === 1 ? "1 errore" : `${entry.count} errori`;
+          const topicsTxt = entry.topics.join(" · ");
+          return (
+            '<div class="quiz-recap-row">' +
+            '<div class="quiz-recap-info">' +
+            '<div class="quiz-recap-title">' +
+            `<span class="quiz-recap-count">${escapeHtml(errLabel)}</span>` +
+            `<strong>${escapeHtml(sec.num)} — ${escapeHtml(sec.title)}</strong>` +
+            "</div>" +
+            (topicsTxt ? `<div class="quiz-recap-topics">Argomenti: ${escapeHtml(topicsTxt)}</div>` : "") +
+            "</div>" +
+            `<a class="quiz-theory-btn" href="#${escapeHtml(sec.id)}" target="_blank" rel="noopener">Apri teoria →</a>` +
+            "</div>"
+          );
+        })
+        .join("");
+      recapHtml =
+        '<div class="quiz-study-recap">' +
+        "<h3>Cosa ripassare in base agli errori</h3>" +
+        '<p class="quiz-recap-sub">Sezioni ordinate per numero di errori commessi in questa sessione (si aprono in una nuova scheda):</p>' +
+        recapRows +
+        "</div>";
+    }
 
     const breakdownRows = chaps
       .filter((c) => byChap[c.id])
@@ -986,6 +1084,10 @@
         const ok = !!(ans && ans.isCorrect);
         const chap = chapMap[q.chapterId];
         const chapLabel = chap ? chap.num : q.chapterId;
+        const sec = resolveTheorySection(q);
+        const revTheoryHtml = sec
+          ? `<div class="quiz-review-theory"><a class="quiz-theory-link" href="#${escapeHtml(sec.id)}" target="_blank" rel="noopener">📖 Ripassa ${escapeHtml(sec.num)} — ${escapeHtml(sec.title)} →</a></div>`
+          : "";
         const chosenText =
           ans && ans.chosenIdx >= 0 && ans.chosenIdx < q.options.length
             ? `${LETTERS[ans.chosenIdx]}) ${formatInlineText(q.options[ans.chosenIdx])}`
@@ -1006,6 +1108,7 @@
             ? `<p style="margin:0 0 8px;font-size:0.88rem;color:#8adba6;"><strong>Risposta corretta:</strong> ${correctText}</p>`
             : "") +
           `<div class="quiz-exp-body" style="padding-top:6px;border-top:1px solid #282c36;">${formatInlineText(q.explanation || "")}</div>` +
+          revTheoryHtml +
           "</div>"
         );
       })
@@ -1029,6 +1132,7 @@
       '<button type="button" id="quiz-back-cfg-btn" class="quiz-btn-ghost">Cambia impostazioni</button>' +
       "</div>" +
       "</div>" +
+      recapHtml +
       `<div class="quiz-breakdown"><h3>Riepilogo per capitolo</h3>${breakdownRows}</div>` +
       `<div class="quiz-review-list">${reviewHtml}</div>`;
 
@@ -1114,6 +1218,7 @@
         if (gItem) {
           const inst = Object.assign({}, gItem.generate(), {
             id: gItem.id,
+            sectionId: gItem.sectionId,
             title: gItem.title,
             isParametric: true,
           });
