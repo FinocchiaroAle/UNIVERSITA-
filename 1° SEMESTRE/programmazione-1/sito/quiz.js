@@ -171,13 +171,21 @@
     );
   }
 
-  function copyTextWithFeedback(text, btn) {
+  function copyTextWithFeedback(text, btn, successLabel) {
+    if (!btn) return;
+    if (!btn.dataset.origLabel) {
+      btn.dataset.origLabel = btn.textContent;
+    }
+    const origLabel = btn.dataset.origLabel;
+    const okLabel = successLabel || "Copiato!";
     const done = () => {
-      btn.textContent = "Copiato!";
+      if (btn._copyTimer) clearTimeout(btn._copyTimer);
+      btn.textContent = okLabel;
       btn.classList.add("copied");
-      setTimeout(() => {
-        btn.textContent = "Copia";
+      btn._copyTimer = setTimeout(() => {
+        btn.textContent = origLabel;
         btn.classList.remove("copied");
+        btn._copyTimer = null;
       }, 1800);
     };
     const fallback = () => {
@@ -210,6 +218,38 @@
         copyTextWithFeedback(pre ? pre.textContent : "", btn);
       });
     });
+  }
+
+  function formatWrongQuestionsText(wrongEntries) {
+    if (!Array.isArray(wrongEntries) || !wrongEntries.length) return "";
+    const chapMap = getChapterMap();
+    const n = wrongEntries.length;
+    const header = `Domande sbagliate — Quiz Programmazione I (${n} ${n === 1 ? "errore" : "errori"})`;
+    const blocks = wrongEntries.map((entry, idx) => {
+      const q = entry.q || {};
+      const ans = entry.ans;
+      const chap = chapMap[q.chapterId];
+      const chapLabel = chap ? chap.num : (q.chapterId || "");
+      const topic = q.topic || q.title || "";
+      const meta = [chapLabel, topic].filter(Boolean).join(" · ");
+      const titleLine = meta ? `${idx + 1}. [${meta}]` : `${idx + 1}.`;
+      const correctText =
+        Array.isArray(q.options) && q.correct >= 0 && q.correct < q.options.length
+          ? String(q.options[q.correct])
+          : "";
+      const chosenText =
+        ans && Array.isArray(q.options) && ans.chosenIdx >= 0 && ans.chosenIdx < q.options.length
+          ? String(q.options[ans.chosenIdx])
+          : "Nessuna risposta (tempo scaduto)";
+      const lines = [titleLine, `Domanda: ${q.question || ""}`];
+      if (q.code) {
+        lines.push("```c", String(q.code), "```");
+      }
+      lines.push(`Risposta corretta: ${correctText}`);
+      lines.push(`Mia risposta (sbagliata): ${chosenText}`);
+      return lines.join("\n");
+    });
+    return `${header}\n\n${blocks.join("\n\n")}`;
   }
 
   function formatDuration(sec) {
@@ -728,15 +768,33 @@
     );
   }
 
-  function buildSingleQidFooterActions() {
+  function buildSingleQidFooterActions(q, ansObj) {
+    const copySingleHtml =
+      ansObj && !ansObj.isCorrect
+        ? '<button type="button" id="quiz-copy-single-error-btn" class="quiz-btn-secondary quiz-copy-errors-btn">📋 Copia errore</button>'
+        : "";
     return (
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+      copySingleHtml +
       (session && session.sourceGen
         ? '<button type="button" id="quiz-regen-btn" class="quiz-btn-secondary">Rigenera nuovi valori</button>'
         : "") +
       '<a href="#quiz" class="quiz-btn-primary">Configura Quiz completo →</a>' +
       "</div>"
     );
+  }
+
+  function bindSingleCopyErrorButton(q, ansObj) {
+    const copySingleBtn = document.getElementById("quiz-copy-single-error-btn");
+    if (copySingleBtn && q && ansObj && !ansObj.isCorrect) {
+      copySingleBtn.addEventListener("click", () => {
+        copyTextWithFeedback(
+          formatWrongQuestionsText([{ q, ans: ansObj }]),
+          copySingleBtn,
+          "✓ Errore copiato!"
+        );
+      });
+    }
   }
 
   function renderStage() {
@@ -798,7 +856,7 @@
     let footerRight = '<span class="quiz-start-hint">Scegli una risposta (tasti 1–4 o A–D)</span>';
     if (answered) {
       if (session.isSingleQid) {
-        footerRight = buildSingleQidFooterActions();
+        footerRight = buildSingleQidFooterActions(q, answered);
       } else {
         const nextLabel = session.idx + 1 < total ? "Prossima domanda →" : "Vedi risultati →";
         footerRight = `<button type="button" id="quiz-next-btn" class="quiz-btn-primary">${nextLabel}</button>`;
@@ -884,6 +942,13 @@
         startSingleQuestionSession(fresh, session.sourceGen);
       });
     }
+
+    if (session && session.isSingleQid) {
+      bindSingleCopyErrorButton(
+        session.questions[session.idx],
+        session.answers[session.idx]
+      );
+    }
   }
 
   function handleAnswer(chosenIdx) {
@@ -924,7 +989,7 @@
     if (session.isSingleQid) {
       if (hintEl) hintEl.textContent = "";
       if (actionEl) {
-        actionEl.innerHTML = buildSingleQidFooterActions();
+        actionEl.innerHTML = buildSingleQidFooterActions(q, session.answers[session.idx]);
         const regenBtn = document.getElementById("quiz-regen-btn");
         if (regenBtn && session.sourceGen) {
           regenBtn.addEventListener("click", () => {
@@ -937,6 +1002,7 @@
             startSingleQuestionSession(fresh, session.sourceGen);
           });
         }
+        bindSingleCopyErrorButton(q, session.answers[session.idx]);
       }
     } else {
       if (hintEl) hintEl.textContent = "Premi Invio o → per continuare";
@@ -981,6 +1047,7 @@
     const total = session.questions.length;
     let correctCount = 0;
     const wrongQuestions = [];
+    const wrongEntries = [];
     const byChap = Object.create(null);
 
     for (let i = 0; i < total; i++) {
@@ -988,7 +1055,10 @@
       const ans = session.answers[i];
       const ok = !!(ans && ans.isCorrect);
       if (ok) correctCount++;
-      else wrongQuestions.push(q);
+      else {
+        wrongQuestions.push(q);
+        wrongEntries.push({ q, ans });
+      }
 
       if (!byChap[q.chapterId]) {
         byChap[q.chapterId] = { ok: 0, tot: 0 };
@@ -1126,7 +1196,8 @@
       "</div>" +
       '<div class="quiz-summary-actions">' +
       (wrongQuestions.length > 0
-        ? `<button type="button" id="quiz-retry-errors-btn" class="quiz-btn-primary">Rifai solo gli errori (${wrongQuestions.length})</button>`
+        ? `<button type="button" id="quiz-retry-errors-btn" class="quiz-btn-primary">Rifai solo gli errori (${wrongQuestions.length})</button>` +
+          `<button type="button" id="quiz-copy-errors-btn" class="quiz-btn-secondary quiz-copy-errors-btn">📋 Copia errori (${wrongEntries.length})</button>`
         : "") +
       '<button type="button" id="quiz-new-btn" class="quiz-btn-secondary">Nuovo quiz</button>' +
       '<button type="button" id="quiz-back-cfg-btn" class="quiz-btn-ghost">Cambia impostazioni</button>' +
@@ -1142,6 +1213,17 @@
     if (retryBtn) {
       retryBtn.addEventListener("click", () => {
         startRetryErrorsSession(wrongQuestions);
+      });
+    }
+
+    const copyErrorsBtn = document.getElementById("quiz-copy-errors-btn");
+    if (copyErrorsBtn) {
+      copyErrorsBtn.addEventListener("click", () => {
+        copyTextWithFeedback(
+          formatWrongQuestionsText(wrongEntries),
+          copyErrorsBtn,
+          "✓ Errori copiati!"
+        );
       });
     }
 

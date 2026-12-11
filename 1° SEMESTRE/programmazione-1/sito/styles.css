@@ -1685,6 +1685,13 @@ mark.search-hit {
   text-decoration: none;
 }
 
+.quiz-copy-errors-btn.copied,
+.quiz-copy-errors-btn.copied:hover {
+  background: #1b3626;
+  border-color: #427a59;
+  color: #a9e2be;
+}
+
 .quiz-config-card {
   background: var(--surface-container);
   border: 1px solid var(--outline-variant);
