@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY_SEEN = "prog1_quiz_seen_v1";
+  const STORAGE_KEY_SEEN_BOOK = "prog1_quiz_seen_book_v1";
   const LETTERS = ["A", "B", "C", "D"];
   const DIFF_LABELS = { easy: "Base", medium: "Intermedia", hard: "Difficile" };
 
@@ -31,6 +32,10 @@
 
   function getParamPool() {
     return Array.isArray(window.QUIZ_PARAMETRIC) ? window.QUIZ_PARAMETRIC : [];
+  }
+
+  function getBookPool() {
+    return Array.isArray(window.QUIZ_BOOK) ? window.QUIZ_BOOK : [];
   }
 
   function getChapterMap() {
@@ -231,7 +236,7 @@
       const chap = chapMap[q.chapterId];
       const chapLabel = chap ? chap.num : (q.chapterId || "");
       const topic = q.topic || q.title || "";
-      const meta = [chapLabel, topic].filter(Boolean).join(" · ");
+      const meta = [chapLabel, q.bookRef || "", topic].filter(Boolean).join(" · ");
       const titleLine = meta ? `${idx + 1}. [${meta}]` : `${idx + 1}.`;
       const correctText =
         Array.isArray(q.options) && q.correct >= 0 && q.correct < q.options.length
@@ -260,9 +265,9 @@
   }
 
   // Persistence helpers
-  function loadSeenIds() {
+  function loadSeenSet(key) {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY_SEEN);
+      const raw = window.localStorage.getItem(key);
       if (!raw) return new Set();
       const parsed = JSON.parse(raw);
       return Array.isArray(parsed) ? new Set(parsed) : new Set();
@@ -271,9 +276,9 @@
     }
   }
 
-  function saveSeenIds(set) {
+  function saveSeenSet(key, set) {
     try {
-      window.localStorage.setItem(STORAGE_KEY_SEEN, JSON.stringify(Array.from(set)));
+      window.localStorage.setItem(key, JSON.stringify(Array.from(set)));
     } catch (_) {}
   }
 
@@ -284,8 +289,16 @@
     } catch (_) {}
   }
 
+  function resetSeenBookIds() {
+    seenBookIds = new Set();
+    try {
+      window.localStorage.removeItem(STORAGE_KEY_SEEN_BOOK);
+    } catch (_) {}
+  }
+
   // App state
-  let seenIds = loadSeenIds();
+  let seenIds = loadSeenSet(STORAGE_KEY_SEEN);
+  let seenBookIds = loadSeenSet(STORAGE_KEY_SEEN_BOOK);
   let config = {
     selectedChapters: null, // lazily initialized to all chapter IDs
     count: 10,
@@ -313,14 +326,20 @@
   function markSeenTheory(qId) {
     if (!qId || seenIds.has(qId)) return;
     seenIds.add(qId);
-    saveSeenIds(seenIds);
+    saveSeenSet(STORAGE_KEY_SEEN, seenIds);
+  }
+
+  function markSeenBook(qId) {
+    if (!qId || seenBookIds.has(qId)) return;
+    seenBookIds.add(qId);
+    saveSeenSet(STORAGE_KEY_SEEN_BOOK, seenBookIds);
   }
 
   function buildCountsByChapter() {
     const counts = Object.create(null);
     const chaps = getBook().chapters || [];
     for (let i = 0; i < chaps.length; i++) {
-      counts[chaps[i].id] = { theory: 0, param: 0 };
+      counts[chaps[i].id] = { theory: 0, param: 0, book: 0 };
     }
     const theory = getTheoryPool();
     for (let i = 0; i < theory.length; i++) {
@@ -332,7 +351,138 @@
       const cid = param[i].chapterId;
       if (counts[cid]) counts[cid].param++;
     }
+    const book = getBookPool();
+    for (let i = 0; i < book.length; i++) {
+      const cid = book[i].chapterId;
+      if (counts[cid]) counts[cid].book++;
+    }
     return counts;
+  }
+
+  function avoidAdjacentVariantGroups(list) {
+    if (list.length < 3) return list;
+    const arr = list.slice();
+    for (let i = 1; i < arr.length; i++) {
+      if (arr[i].variantGroup && arr[i].variantGroup === arr[i - 1].variantGroup) {
+        for (let j = i + 1; j < arr.length; j++) {
+          if (arr[j].variantGroup !== arr[i - 1].variantGroup) {
+            const tmp = arr[i];
+            arr[i] = arr[j];
+            arr[j] = tmp;
+            break;
+          }
+        }
+      }
+    }
+    return arr;
+  }
+
+  function sortBookQuestionsProgressively(list) {
+    if (!Array.isArray(list) || !list.length) return [];
+    const chaps = getBook().chapters || [];
+    const byChap = Object.create(null);
+    const known = new Set();
+    for (let i = 0; i < chaps.length; i++) {
+      known.add(chaps[i].id);
+    }
+    const unknownOrder = [];
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const cid = item.chapterId || "";
+      if (!byChap[cid]) {
+        byChap[cid] = [];
+        if (!known.has(cid)) unknownOrder.push(cid);
+      }
+      byChap[cid].push(item);
+    }
+    const out = [];
+    for (let i = 0; i < chaps.length; i++) {
+      const cid = chaps[i].id;
+      if (byChap[cid] && byChap[cid].length) {
+        const grouped = avoidAdjacentVariantGroups(shuffle(byChap[cid]));
+        for (let k = 0; k < grouped.length; k++) out.push(grouped[k]);
+      }
+    }
+    for (let i = 0; i < unknownOrder.length; i++) {
+      const grouped = avoidAdjacentVariantGroups(shuffle(byChap[unknownOrder[i]]));
+      for (let k = 0; k < grouped.length; k++) out.push(grouped[k]);
+    }
+    return out;
+  }
+
+  function pickBookQuestions(pool, needed) {
+    if (needed <= 0 || !pool.length) return [];
+    const byChap = Object.create(null);
+    for (let i = 0; i < pool.length; i++) {
+      const q = pool[i];
+      const cid = q.chapterId || "";
+      if (!byChap[cid]) byChap[cid] = { unseen: [], seen: [] };
+      if (seenBookIds.has(q.id)) byChap[cid].seen.push(q);
+      else byChap[cid].unseen.push(q);
+    }
+    const queues = Object.create(null);
+    const activeChaps = [];
+    Object.keys(byChap).forEach((cid) => {
+      const qList = shuffle(byChap[cid].unseen).concat(shuffle(byChap[cid].seen));
+      if (qList.length) {
+        queues[cid] = qList;
+        activeChaps.push(cid);
+      }
+    });
+
+    const picked = [];
+    const usedIds = new Set();
+    const usedGroups = new Set();
+
+    // Pass 1: stratified round-robin across chapters avoiding duplicate variantGroup
+    while (picked.length < needed) {
+      let progress = false;
+      const roundChaps = shuffle(activeChaps);
+      for (let i = 0; i < roundChaps.length && picked.length < needed; i++) {
+        const queue = queues[roundChaps[i]];
+        let pickIdx = -1;
+        for (let j = 0; j < queue.length; j++) {
+          const cand = queue[j];
+          if (usedIds.has(cand.id)) continue;
+          if (cand.variantGroup && usedGroups.has(cand.variantGroup)) continue;
+          pickIdx = j;
+          break;
+        }
+        if (pickIdx >= 0) {
+          const cand = queue.splice(pickIdx, 1)[0];
+          usedIds.add(cand.id);
+          if (cand.variantGroup) usedGroups.add(cand.variantGroup);
+          picked.push(Object.assign({}, cand, { isParametric: false, isBook: true }));
+          progress = true;
+        }
+      }
+      if (!progress) break;
+    }
+
+    // Pass 2: fallback round-robin ignoring variantGroup if more questions still needed
+    while (picked.length < needed) {
+      let progress = false;
+      const roundChaps = shuffle(activeChaps);
+      for (let i = 0; i < roundChaps.length && picked.length < needed; i++) {
+        const queue = queues[roundChaps[i]];
+        let pickIdx = -1;
+        for (let j = 0; j < queue.length; j++) {
+          if (!usedIds.has(queue[j].id)) {
+            pickIdx = j;
+            break;
+          }
+        }
+        if (pickIdx >= 0) {
+          const cand = queue.splice(pickIdx, 1)[0];
+          usedIds.add(cand.id);
+          picked.push(Object.assign({}, cand, { isParametric: false, isBook: true }));
+          progress = true;
+        }
+      }
+      if (!progress) break;
+    }
+
+    return sortBookQuestionsProgressively(picked);
   }
 
   function pickTheoryQuestions(pool, needed) {
@@ -403,6 +553,12 @@
   }
 
   function buildSessionQuestions(chapSet, targetCount, mode) {
+    if (mode === "book") {
+      const bookPool = getBookPool().filter((q) => chapSet.has(q.chapterId));
+      const bookItems = pickBookQuestions(bookPool, targetCount);
+      return bookItems.map(shuffleQuestionOptions);
+    }
+
     const theoryPool = getTheoryPool().filter((q) => chapSet.has(q.chapterId));
     const paramPool = getParamPool().filter((g) => chapSet.has(g.chapterId));
     let items = [];
@@ -431,19 +587,29 @@
   function getHeaderHtml(showReset) {
     const theoryTotal = getTheoryPool().length;
     const paramTotal = getParamPool().length;
+    const bookTotal = getBookPool().length;
     const seenValid = Math.min(seenIds.size, theoryTotal);
+    const seenBookValid = Math.min(seenBookIds.size, bookTotal);
+    const isBookContext = session
+      ? session.questions.length > 0 && session.questions.every((q) => q.isBook)
+      : config.mode === "book";
+    const seenLabel = isBookContext
+      ? `Viste Libro: ${seenBookValid} / ${bookTotal}`
+      : `Viste: ${seenValid} / ${theoryTotal}`;
+    const resetLabel = isBookContext ? "Azzera cronologia libro" : "Azzera cronologia";
     return (
       '<header class="quiz-header">' +
       "<div>" +
       '<p class="quiz-eyebrow">SIMULAZIONE ESAME &amp; ESERCIZI C11</p>' +
       '<h1 class="quiz-title">Quiz Esame Programmazione I</h1>' +
-      '<p class="quiz-subtitle">Allenati per capitolo o in modalità esame completo con domande teoriche e codice C generato dinamicamente.</p>' +
+      '<p class="quiz-subtitle">Allenati per capitolo, con domande di autovalutazione dal libro Deitel o in modalità esame completo con codice C dinamico.</p>' +
       "</div>" +
       '<div class="quiz-stats-bar">' +
       `<span class="quiz-stat-pill">Teoria: ${theoryTotal}</span>` +
       `<span class="quiz-stat-pill">Generatori: ${paramTotal}</span>` +
-      `<span class="quiz-stat-pill">Viste: ${seenValid} / ${theoryTotal}</span>` +
-      (showReset ? '<button type="button" id="quiz-reset-seen-btn" class="quiz-btn-ghost">Azzera cronologia</button>' : "") +
+      `<span class="quiz-stat-pill">Libro: ${bookTotal}</span>` +
+      `<span id="quiz-seen-pill" class="quiz-stat-pill">${seenLabel}</span>` +
+      (showReset ? `<button type="button" id="quiz-reset-seen-btn" class="quiz-btn-ghost">${resetLabel}</button>` : "") +
       "</div>" +
       "</header>"
     );
@@ -454,12 +620,32 @@
     const selCount = sel.size;
     const theoryAvail = getTheoryPool().filter((q) => sel.has(q.chapterId)).length;
     const paramAvail = getParamPool().filter((g) => sel.has(g.chapterId)).length;
+    const bookAvail = getBookPool().filter((q) => sel.has(q.chapterId)).length;
 
     if (selCount === 0) {
       return {
         canStart: false,
         warn: true,
         hint: "Seleziona almeno un capitolo per avviare il quiz.",
+      };
+    }
+    if (config.mode === "book") {
+      if (bookAvail === 0) {
+        return {
+          canStart: false,
+          warn: true,
+          hint: "Nessuna domanda libro disponibile nei capitoli selezionati.",
+        };
+      }
+      const effectiveBook = Math.min(config.count, bookAvail);
+      const bookExtra =
+        effectiveBook < config.count
+          ? ` Estratte tutte le ${effectiveBook} domande disponibili in ordine progressivo.`
+          : " Estrazione sparsa in ordine progressivo di capitolo.";
+      return {
+        canStart: true,
+        warn: false,
+        hint: `${selCount} capitol${selCount === 1 ? "o" : "i"} selezionat${selCount === 1 ? "o" : "i"} · Pool libro: ${bookAvail} domande Deitel.${bookExtra}`,
       };
     }
     if (config.mode === "parametric" && paramAvail === 0) {
@@ -502,9 +688,12 @@
 
     const chapCards = chaps
       .map((c) => {
-        const cnt = counts[c.id] || { theory: 0, param: 0 };
+        const cnt = counts[c.id] || { theory: 0, param: 0, book: 0 };
         const checked = sel.has(c.id);
-        const metaTxt = cnt.param > 0 ? `${cnt.theory} teoria · ${cnt.param} param.` : `${cnt.theory} teoria`;
+        const parts = [`${cnt.theory} teoria`];
+        if (cnt.param > 0) parts.push(`${cnt.param} param.`);
+        if (cnt.book > 0) parts.push(`${cnt.book} libro`);
+        const metaTxt = parts.join(" · ");
         return (
           `<label class="quiz-chap-item${checked ? " selected" : ""}" data-chap="${c.id}">` +
           `<input class="quiz-chap-check" type="checkbox" value="${c.id}"${checked ? " checked" : ""}>` +
@@ -540,6 +729,7 @@
       { v: "mixed", label: "Misto" },
       { v: "theory", label: "Solo Teoria" },
       { v: "parametric", label: "Solo Codice Parametrico" },
+      { v: "book", label: "Domande Libro" },
     ]
       .map(
         (m) =>
@@ -582,12 +772,26 @@
       if (startBtn) {
         startBtn.disabled = !st.canStart;
       }
+      const isBookMode = config.mode === "book";
+      const seenPill = document.getElementById("quiz-seen-pill");
+      if (seenPill) {
+        const theoryTotal = getTheoryPool().length;
+        const bookTotal = getBookPool().length;
+        seenPill.textContent = isBookMode
+          ? `Viste Libro: ${Math.min(seenBookIds.size, bookTotal)} / ${bookTotal}`
+          : `Viste: ${Math.min(seenIds.size, theoryTotal)} / ${theoryTotal}`;
+      }
+      const resetBtnEl = document.getElementById("quiz-reset-seen-btn");
+      if (resetBtnEl) {
+        resetBtnEl.textContent = isBookMode ? "Azzera cronologia libro" : "Azzera cronologia";
+      }
     };
 
     const resetBtn = document.getElementById("quiz-reset-seen-btn");
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
-        resetSeenIds();
+        if (config.mode === "book") resetSeenBookIds();
+        else resetSeenIds();
         renderConfigurator();
       });
     }
@@ -691,7 +895,9 @@
 
   function startRetryErrorsSession(wrongQuestions) {
     clearTimer();
-    const deck = shuffle(wrongQuestions).map(shuffleQuestionOptions);
+    const isBookRetry = wrongQuestions.length > 0 && wrongQuestions.every((q) => q.isBook);
+    const ordered = isBookRetry ? sortBookQuestionsProgressively(wrongQuestions) : shuffle(wrongQuestions);
+    const deck = ordered.map(shuffleQuestionOptions);
     session = {
       isRetry: true,
       isSingleQid: false,
@@ -831,7 +1037,9 @@
 
     const typeBadge = q.isParametric
       ? '<span class="quiz-badge-type param">Codice Parametrico</span>'
-      : '<span class="quiz-badge-type">Teoria</span>';
+      : q.isBook
+        ? '<span class="quiz-badge-type book">Domande Libro</span>'
+        : '<span class="quiz-badge-type">Teoria</span>';
 
     const codeHtml = q.code ? highlightC(q.code) : "";
 
@@ -885,6 +1093,7 @@
       '<div class="quiz-question-card">' +
       '<div class="quiz-q-meta">' +
       `<span>Argomento: <strong>${escapeHtml(q.topic || q.title || "Generale")}</strong></span>` +
+      (q.bookRef ? `<span>·</span><span>Fonte: <strong>${escapeHtml(q.bookRef)}</strong></span>` : "") +
       "<span>·</span>" +
       `<span>Difficoltà: ${escapeHtml(diffLabel)}</span>` +
       theoryBtnHtml +
@@ -960,7 +1169,8 @@
     const isCorrect = chosenIdx === q.correct;
     session.answers[session.idx] = { chosenIdx, isCorrect };
     if (!q.isParametric && q.id) {
-      markSeenTheory(q.id);
+      if (q.isBook) markSeenBook(q.id);
+      else markSeenTheory(q.id);
     }
 
     // Update option buttons in place without rebuilding code highlighting
@@ -1168,7 +1378,7 @@
           '<div class="quiz-q-meta">' +
           `<strong>#${i + 1}</strong>` +
           `<span>${escapeHtml(chapLabel)} · ${escapeHtml(q.topic || "")}</span>` +
-          `<span>${q.isParametric ? "Parametrico" : "Teoria"}</span>` +
+          `<span>${q.isParametric ? "Parametrico" : q.isBook ? escapeHtml(q.bookRef || "Domande Libro") : "Teoria"}</span>` +
           `<span style="margin-left:auto;font-weight:700;color:${ok ? "#8adba6" : "#f3a1a8"};">${ok ? "Corretta" : "Errata"}</span>` +
           "</div>" +
           `<p class="quiz-q-text" style="font-size:0.98rem;margin-bottom:10px;">${formatInlineText(q.question)}</p>` +
@@ -1289,11 +1499,17 @@
       ensureKeyListener();
       const qid = params && typeof params.get === "function" ? params.get("qid") : "";
       const chapParam = params && typeof params.get === "function" ? params.get("chapter") : "";
+      const modeParam = params && typeof params.get === "function" ? params.get("mode") : "";
 
       if (qid) {
         const tItem = getTheoryPool().find((q) => q.id === qid);
         if (tItem) {
           startSingleQuestionSession(Object.assign({}, tItem, { isParametric: false }), null);
+          return;
+        }
+        const bItem = getBookPool().find((q) => q.id === qid);
+        if (bItem) {
+          startSingleQuestionSession(Object.assign({}, bItem, { isParametric: false, isBook: true }), null);
           return;
         }
         const gItem = getParamPool().find((g) => g.id === qid);
@@ -1307,6 +1523,10 @@
           startSingleQuestionSession(inst, gItem);
           return;
         }
+      }
+
+      if (["mixed", "theory", "parametric", "book"].includes(modeParam)) {
+        config.mode = modeParam;
       }
 
       if (chapParam) {

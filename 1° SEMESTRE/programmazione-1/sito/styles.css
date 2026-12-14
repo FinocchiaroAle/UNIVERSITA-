@@ -1906,6 +1906,12 @@ mark.search-hit {
   border: 1px solid #3c6950;
 }
 
+.quiz-badge-type.book {
+  background: #3a2e1a;
+  color: #f7cf86;
+  border: 1px solid #6e552c;
+}
+
 .quiz-timer {
   font-family: var(--font-mono);
   font-size: 0.92rem;

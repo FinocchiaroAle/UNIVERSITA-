@@ -147,6 +147,22 @@
         isParam: true,
       });
     }
+    const bookQs = Array.isArray(window.QUIZ_BOOK) ? window.QUIZ_BOOK : [];
+    for (let i = 0; i < bookQs.length; i++) {
+      const q = bookQs[i];
+      const ch = chapById[q.chapterId];
+      const chLabel = ch ? `${ch.num} — ${ch.title}` : (q.chapterId || "Quiz Libro");
+      const rawText = [q.question, q.topic, q.bookRef || "", q.code || "", q.explanation || "", "domande libro autovalutazione deitel"].join(" ");
+      list.push({
+        id: q.id,
+        chapterId: q.chapterId,
+        chLabel,
+        topic: `${q.topic || "Domanda libro"} · ${q.bookRef || "Domande Libro"}`,
+        text: `${q.question}${q.code ? " [" + q.code.replace(/\s+/g, " ").trim() + "]" : ""}`,
+        norm: normalizeStr(rawText + " " + chLabel),
+        isParam: false,
+      });
+    }
     quizIndexCache = list;
     return quizIndexCache;
   }
@@ -969,7 +985,10 @@
   function updateModalSearch() {
     const q = modalSearchInput.value.trim();
     if (!q) {
-      const qCount = (window.QUIZ_THEORY ? window.QUIZ_THEORY.length : 0) + (window.QUIZ_PARAMETRIC ? window.QUIZ_PARAMETRIC.length : 0);
+      const qCount =
+        (window.QUIZ_THEORY ? window.QUIZ_THEORY.length : 0) +
+        (window.QUIZ_PARAMETRIC ? window.QUIZ_PARAMETRIC.length : 0) +
+        (window.QUIZ_BOOK ? window.QUIZ_BOOK.length : 0);
       modalSearchMeta.textContent = `Digita per cercare nei 15 capitoli, Teoria d'Esame, Appendici${qCount ? " e " + qCount + " Quiz/Generatori" : ""}.`;
       modalSearchResults.innerHTML =
         '<div class="search-empty">Suggerimenti: prova <code>fopen</code>, <code>malloc</code>, <code>padding</code>, <code>sizeof</code>, <code>Böhm-Jacopini</code> o <code>Insertion Sort</code>.</div>';
