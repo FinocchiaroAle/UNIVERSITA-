@@ -1,0 +1,4 @@
+Mario Rossi 25 4 20 M
+Luca Bianchi 30 5 15 P
+Anna Verdi 22 3 18 M
+Giulia Neri 27 6 30 P

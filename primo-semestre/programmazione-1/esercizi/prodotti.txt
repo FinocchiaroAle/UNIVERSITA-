@@ -1,0 +1,4 @@
+Mouse 15.50 4
+Tastiera 29.90 2
+Monitor 159.99 3
+Cuffie 45.00 5
