@@ -1,0 +1,3 @@
+Giulia Neri 27 6 30 P  5.00
+Mario Rossi 25 4 20 M  5.00
+Anna Verdi 22 3 18 M  6.00
