@@ -1,0 +1,35 @@
+# Binari ed eseguibili compilati
+*.exe
+*.out
+*.o
+*.obj
+*.dll
+*.so
+*.dylib
+a.out
+
+# File di sistema e IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build, cache e archivi
+__pycache__/
+*.pyc
+*.pyo
+_site/
+build/
+dist/
+node_modules/
+*.zip
+*.tar.gz
+
+# Segreti locali
+.env
+.env.*
+*.pem
+*.key
