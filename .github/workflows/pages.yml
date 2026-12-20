@@ -11,6 +11,9 @@ on:
     paths:
       - "index.html"
       - "primo-semestre/index.html"
+      - "primo-semestre/manifest.webmanifest"
+      - "primo-semestre/sw.js"
+      - "primo-semestre/icons/**"
       - "primo-semestre/programmazione-1/sito/**"
       - "primo-semestre/algebra-lineare/sito/**"
       - "primo-semestre/algebra-lineare/dispensa_algebra_lineare.pdf"
@@ -45,6 +48,9 @@ jobs:
 
           cp index.html _site/index.html
           cp primo-semestre/index.html _site/primo-semestre/index.html
+          cp primo-semestre/manifest.webmanifest _site/primo-semestre/manifest.webmanifest
+          cp primo-semestre/sw.js _site/primo-semestre/sw.js
+          cp -r primo-semestre/icons _site/primo-semestre/icons
           cp -r primo-semestre/programmazione-1/sito/. _site/primo-semestre/programmazione-1/
           cp -r primo-semestre/algebra-lineare/sito/. _site/primo-semestre/algebra-lineare/
           cp primo-semestre/algebra-lineare/dispensa_algebra_lineare.pdf _site/primo-semestre/dispensa_algebra_lineare.pdf
