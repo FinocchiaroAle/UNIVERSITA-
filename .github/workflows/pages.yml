@@ -1,16 +1,19 @@
 name: Deploy siti corsi su GitHub Pages
 # URL pubblici:
-#   - Programmazione I: https://finocchiaroale.github.io/UNIVERSITA-/
-#   - Algebra Lineare:  https://finocchiaroale.github.io/UNIVERSITA-/algebra-lineare/
+#   - Portale 1° Semestre (Ponte): https://finocchiaroale.github.io/UNIVERSITA-/primo-semestre/
+#   - Programmazione I:            https://finocchiaroale.github.io/UNIVERSITA-/primo-semestre/programmazione-1/
+#   - Algebra Lineare:             https://finocchiaroale.github.io/UNIVERSITA-/primo-semestre/algebra-lineare/
 
 on:
   push:
     branches:
       - main
     paths:
-      - "1° SEMESTRE/programmazione-1/sito/**"
-      - "1° SEMESTRE/algebra-lineare/sito/**"
-      - "1° SEMESTRE/algebra-lineare/dispensa_algebra_lineare.pdf"
+      - "index.html"
+      - "primo-semestre/index.html"
+      - "primo-semestre/programmazione-1/sito/**"
+      - "primo-semestre/algebra-lineare/sito/**"
+      - "primo-semestre/algebra-lineare/dispensa_algebra_lineare.pdf"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -36,10 +39,35 @@ jobs:
       - name: Assemble GitHub Pages artifact
         run: |
           rm -rf _site
+          mkdir -p _site/primo-semestre/programmazione-1
+          mkdir -p _site/primo-semestre/algebra-lineare
           mkdir -p _site/algebra-lineare
-          cp -r "1° SEMESTRE/programmazione-1/sito/." _site/
-          cp -r "1° SEMESTRE/algebra-lineare/sito/." _site/algebra-lineare/
-          cp "1° SEMESTRE/algebra-lineare/dispensa_algebra_lineare.pdf" _site/dispensa_algebra_lineare.pdf
+
+          cp index.html _site/index.html
+          cp primo-semestre/index.html _site/primo-semestre/index.html
+          cp -r primo-semestre/programmazione-1/sito/. _site/primo-semestre/programmazione-1/
+          cp -r primo-semestre/algebra-lineare/sito/. _site/primo-semestre/algebra-lineare/
+          cp primo-semestre/algebra-lineare/dispensa_algebra_lineare.pdf _site/primo-semestre/dispensa_algebra_lineare.pdf
+          cp primo-semestre/algebra-lineare/dispensa_algebra_lineare.pdf _site/dispensa_algebra_lineare.pdf
+
+          cat <<'EOF' > _site/algebra-lineare/index.html
+          <!DOCTYPE html>
+          <html lang="it">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <meta http-equiv="refresh" content="0; url=../primo-semestre/algebra-lineare/">
+            <title>Reindirizzamento — Algebra Lineare</title>
+            <script>
+              window.location.replace("../primo-semestre/algebra-lineare/" + window.location.hash);
+            </script>
+          </head>
+          <body>
+            <p>Sito spostato in <a href="../primo-semestre/algebra-lineare/">Algebra Lineare e Geometria</a>.</p>
+          </body>
+          </html>
+          EOF
+
           touch _site/.nojekyll
 
       - name: Upload artifact (_site)

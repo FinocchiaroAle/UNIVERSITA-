@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0; url=1%C2%B0%20SEMESTRE/programmazione-1/sito/index.html">
-  <title>Programmazione I — Il Linguaggio C</title>
+  <meta http-equiv="refresh" content="0; url=primo-semestre/">
+  <title>Università — Primo Semestre</title>
   <style>
+    :root { color-scheme: dark light; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -17,15 +18,17 @@
       text-align: center;
       padding: 24px;
     }
-    a {
-      color: #abc7ff;
+    @media (prefers-color-scheme: light) {
+      body { background: #f5f7fb; color: #181c24; }
+      a { color: #1f53a6; }
     }
+    a { color: #abc7ff; }
   </style>
   <script>
-    window.location.replace("1%C2%B0%20SEMESTRE/programmazione-1/sito/index.html" + window.location.hash);
+    window.location.replace("primo-semestre/" + window.location.hash);
   </script>
 </head>
 <body>
-  <p>Reindirizzamento al manuale… <a href="1%C2%B0%20SEMESTRE/programmazione-1/sito/index.html">Apri Programmazione I</a></p>
+  <p>Reindirizzamento al portale del 1° semestre… <a href="primo-semestre/">Apri Primo Semestre</a></p>
 </body>
 </html>

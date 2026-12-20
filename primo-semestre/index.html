@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Primo Semestre — Materiale di Studio</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --surface: #111318;
+      --surface-dim: #0d0f14;
+      --surface-container: #1d2027;
+      --surface-container-high: #272b33;
+      --on-surface: #e3e4eb;
+      --on-surface-variant: #c2c5d0;
+      --on-surface-muted: #9397a6;
+      --outline-variant: #3b404c;
+      --primary: #abc7ff;
+      --primary-container: #284777;
+      --on-primary-container: #d8e3ff;
+      --badge-ok-bg: #162a23;
+      --badge-ok-fg: #8fd3b6;
+      --badge-ok-border: rgba(143, 211, 182, 0.35);
+      --badge-soon-bg: #222630;
+      --badge-soon-fg: #9aa0af;
+      --badge-soon-border: rgba(154, 160, 175, 0.28);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+      --radius-lg: 20px;
+      --radius-pill: 999px;
+      --font-sans: 'Noto Sans', 'Roboto', system-ui, -apple-system, sans-serif;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --surface: #f5f7fb;
+        --surface-dim: #eef1f7;
+        --surface-container: #ffffff;
+        --surface-container-high: #f0f4fa;
+        --on-surface: #181c24;
+        --on-surface-variant: #424856;
+        --on-surface-muted: #5d6475;
+        --outline-variant: #d5dce8;
+        --primary: #1f53a6;
+        --primary-container: #dbe6ff;
+        --on-primary-container: #12336b;
+        --badge-ok-bg: #e3f5ec;
+        --badge-ok-fg: #145a3d;
+        --badge-ok-border: rgba(20, 90, 61, 0.24);
+        --badge-soon-bg: #eceff5;
+        --badge-soon-fg: #545b6b;
+        --badge-soon-border: rgba(84, 91, 107, 0.25);
+        --shadow: 0 10px 24px rgba(17, 24, 39, 0.08);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(900px 420px at 15% -10%, rgba(171, 199, 255, 0.12), transparent 60%),
+        var(--surface);
+      color: var(--on-surface);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 40px 20px 56px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .page-header {
+      margin-bottom: 32px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 680px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      .container {
+        padding: 28px 16px 40px;
+      }
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 172px;
+      padding: 24px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      color: inherit;
+      text-decoration: none;
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    a.card:hover {
+      transform: translateY(-2px);
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    a.card:focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 3px;
+    }
+
+    .card.is-disabled {
+      opacity: 0.68;
+      background: var(--surface-dim);
+      cursor: not-allowed;
+      user-select: none;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--on-surface);
+    }
+
+    .badge {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+
+    .badge-active {
+      background: var(--badge-ok-bg);
+      color: var(--badge-ok-fg);
+      border-color: var(--badge-ok-border);
+    }
+
+    .badge-soon {
+      background: var(--badge-soon-bg);
+      color: var(--badge-soon-fg);
+      border-color: var(--badge-soon-border);
+    }
+
+    .card-desc {
+      margin: 8px 0 0;
+      font-size: 0.94rem;
+      color: var(--on-surface-variant);
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .card.is-disabled .card-foot {
+      color: var(--on-surface-muted);
+      font-weight: 500;
+    }
+
+    .page-footer {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 20px 28px;
+      color: var(--on-surface-muted);
+      font-size: 0.84rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .page-footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .page-footer a:hover,
+    .page-footer a:focus-visible {
+      text-decoration: underline;
+    }
+
+    .page-footer a:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <p class="eyebrow">Università · Informatica</p>
+      <h1>Primo Semestre</h1>
+      <p class="subtitle">Accesso rapido alle dispense interattive, ai quiz e al materiale di studio del 1° semestre.</p>
+    </header>
+
+    <section class="grid" aria-label="Materie del primo semestre">
+      <a class="card" href="./programmazione-1/">
+        <div>
+          <div class="card-top">
+            <h2 class="card-title">Programmazione I</h2>
+            <span class="badge badge-active">Attivo</span>
+          </div>
+          <p class="card-desc">Manuale interattivo di Linguaggio C (C11), esercizi svolti e simulatore Quiz Esame.</p>
+        </div>
+        <div class="card-foot">
+          <span>Apri sito del corso</span>
+          <span aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <a class="card" href="./algebra-lineare/">
+        <div>
+          <div class="card-top">
+            <h2 class="card-title">Algebra Lineare e Geometria</h2>
+            <span class="badge badge-active">Attivo</span>
+          </div>
+          <p class="card-desc">Dispensa completa con formule KaTeX, compiti svolti, PDF A4 e video consigliati.</p>
+        </div>
+        <div class="card-foot">
+          <span>Apri sito del corso</span>
+          <span aria-hidden="true">→</span>
+        </div>
+      </a>
+
+      <!-- Per attivare Strutture Discrete: sostituire <div ...> con <a class="card" href="./strutture-discrete/"> e aggiornare badge e footer -->
+      <div class="card is-disabled" role="link" aria-disabled="true" data-href="./strutture-discrete/">
+        <div>
+          <div class="card-top">
+            <h2 class="card-title">Strutture Discrete</h2>
+            <span class="badge badge-soon">In arrivo</span>
+          </div>
+          <p class="card-desc">Logica, insiemi, relazioni, funzioni e dispensa di studio del primo modulo.</p>
+        </div>
+        <div class="card-foot">
+          <span>Sito web non ancora pubblicato</span>
+        </div>
+      </div>
+
+      <!-- Per attivare Architettura: sostituire <div ...> con <a class="card" href="./architettura-degli-elaboratori/"> e aggiornare badge e footer -->
+      <div class="card is-disabled" role="link" aria-disabled="true" data-href="./architettura-degli-elaboratori/">
+        <div>
+          <div class="card-top">
+            <h2 class="card-title">Architettura degli Elaboratori</h2>
+            <span class="badge badge-soon">In arrivo</span>
+          </div>
+          <p class="card-desc">Algebra booleana, circuiti integrati e appunti di linguaggio Assembly.</p>
+        </div>
+        <div class="card-foot">
+          <span>Sito web non ancora pubblicato</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <span>Repository: <a href="https://github.com/FinocchiaroAle/UNIVERSITA-" target="_blank" rel="noopener noreferrer">FinocchiaroAle/UNIVERSITA-</a></span>
+    <span>Ultimo aggiornamento: Dicembre 2026</span>
+  </footer>
+</body>
+</html>
