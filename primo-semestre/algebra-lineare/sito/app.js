@@ -8,6 +8,10 @@
     return;
   }
 
+  let VIDEOS = (window.VIDEOS_DATA && typeof window.VIDEOS_DATA === "object")
+    ? window.VIDEOS_DATA
+    : Object.create(null);
+
   const secById = Object.create(null);
   const partById = Object.create(null);
   const secOrder = [];
@@ -65,6 +69,7 @@
         { left: "\\[", right: "\\]", display: true },
         { left: "\\(", right: "\\)", display: false },
       ],
+      ignoredClasses: ["videos-box"],
       throwOnError: false,
     });
   }
@@ -616,6 +621,38 @@
     });
   }
 
+  function buildVideosBoxHtml(sec) {
+    if (!sec || sec.kind !== "section") return "";
+    const list = VIDEOS[sec.id];
+    if (!Array.isArray(list) || !list.length) return "";
+    const cards = list
+      .slice(0, 3)
+      .map(
+        (v) =>
+          `<a class="video-card" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer">` +
+          `<div class="video-card-top">` +
+          `<span class="video-card-title">${escapeHtml(v.title)}</span>` +
+          `<span class="video-card-ext" aria-hidden="true">↗</span>` +
+          `</div>` +
+          `<div class="video-card-meta">` +
+          `<span class="video-card-channel">${escapeHtml(v.channel)}</span>` +
+          `<span class="video-card-dur">${escapeHtml(v.duration)}</span>` +
+          `</div>` +
+          `</a>`
+      )
+      .join("");
+    return (
+      `<section class="videos-box" aria-label="Video consigliati">` +
+      `<div class="videos-box-head">` +
+      `<span class="videos-box-badge" aria-hidden="true">▶</span>` +
+      `<h2 class="videos-box-title">Video consigliati</h2>` +
+      `<span class="videos-box-sub">Apre YouTube in una nuova scheda</span>` +
+      `</div>` +
+      `<div class="videos-grid">${cards}</div>` +
+      `</section>`
+    );
+  }
+
   // ================= READER VIEW =================
   function renderReader(secId, params) {
     const sec = secById[secId];
@@ -681,6 +718,8 @@
         `</a>`
       : `<div></div>`;
 
+    const videosHtml = buildVideosBoxHtml(sec);
+
     readerView.innerHTML =
       `<div class="reader-breadcrumb">` +
       `<a href="#home">Home</a>` +
@@ -696,6 +735,7 @@
       `</header>` +
       tocHtml +
       hitBanner +
+      videosHtml +
       `<div class="book-body" id="book-body">${sec.html}</div>` +
       `<nav class="reader-pager" aria-label="Navigazione tra sezioni">${prevCard}${nextCard}</nav>`;
 
